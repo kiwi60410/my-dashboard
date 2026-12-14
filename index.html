@@ -830,120 +830,38 @@
             expenses: [],
             monthly: [],
             assets: [],
-            wishlist: []
+            wishlist: [],
+            wishlistError: ''
         };
-
-        let currentTab = 'home';
-        let currentFinanceTab = 'expenses';
-        let showCompletedUrgent = false;
-        let currentInspiration = null;
-        let charts = { expenseCat: null, monthly: null, assets: null };
-
-        function getApiUrl() {
-            return localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
-        }
-
+// ... existing code ... -->
         function getLocalToday() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
-        function escapeHTML(str) {
-            return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        function getCurrentYearMonth() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         }
 
-        function formatNT(num) {
-            return 'NT$ ' + Math.round(Number(num) || 0).toLocaleString('zh-TW');
+        function normalizeYearMonth(str) {
+            const s = String(str || '').trim().replace(/\//g, '-');
+            const match = s.match(/^(\d{4})-(\d{1,2})/);
+            if (!match) return '';
+            return `${match[1]}-${match[2].padStart(2, '0')}`;
         }
 
-        function showToast(msg) {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-            el.className = 'toast-enter px-5 py-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap';
-            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-sage-400 dark:bg-sage-600"></span><span>${escapeHTML(msg)}</span>`;
-            container.innerHTML = '';
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transition = 'opacity 0.3s';
-                setTimeout(() => el.remove(), 300);
-            }, 2400);
-        }
-
-        // ==========================================
-        // 3. 主題切換 & 頂部時間
-        // ==========================================
-        function initTheme() {
-            const saved = localStorage.getItem(THEME_KEY);
-            const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            applyTheme(saved || (preferDark ? 'dark' : 'light'));
-        }
-
-        function applyTheme(theme) {
-            const html = document.documentElement;
-            const metaColor = document.getElementById('meta-theme-color');
-            if (theme === 'dark') {
-                html.classList.add('dark');
-                metaColor.content = '#121413';
-            } else {
-                html.classList.remove('dark');
-                metaColor.content = '#F7F7F4';
-            }
-            localStorage.setItem(THEME_KEY, theme);
-            if (currentTab === 'finance') renderFinanceCharts();
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            applyTheme(isDark ? 'light' : 'dark');
-        }
-
-        function updateHeaderTime() {
-            const now = new Date();
-            const h = now.getHours();
-            let g = '晚安，辛苦了一天';
-            if (h >= 5 && h < 12) g = '早安，開啟美好的一天';
-            else if (h >= 12 && h < 18) g = '午安，保持專注與節奏';
-            document.getElementById('header-greeting').textContent = g;
-            document.getElementById('header-date').textContent = now.toLocaleDateString('zh-TW', {
-                year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+        function getFilteredMonthly() {
+            const currentYM = getCurrentYearMonth();
+            return (state.monthly || []).filter(m => {
+                const hasData = (Number(m.income) || 0) > 0 || (Number(m.expense) || 0) > 0;
+                if (!hasData) return false;
+                const ym = normalizeYearMonth(m.month);
+                if (ym && ym > currentYM) return false;
+                return true;
             });
         }
-
-        // ==========================================
-        // 4. 資料同步 (快取秒開 + 背景 GET + 無預檢 POST)
-        // ==========================================
-        function setSyncStatus(status, spinning = false) {
-            document.querySelectorAll('.sync-status-text').forEach(el => el.textContent = status);
-            document.querySelectorAll('.sync-spin-icon').forEach(el => {
-                if (spinning) el.classList.add('animate-spin');
-                else el.classList.remove('animate-spin');
-            });
-        }
-
-        function loadFromCache() {
-            try {
-                const raw = localStorage.getItem(CACHE_KEY);
-                if (raw) {
-                    const cached = JSON.parse(raw);
-                    state = { ...state, ...cached };
-                    renderAll();
-                }
-            } catch (e) { console.error('快取讀取失敗', e); }
-        }
-
-        function saveToCache() {
-            try {
-                localStorage.setItem(CACHE_KEY, JSON.stringify(state));
-            } catch (e) { console.error('快取寫入失敗', e); }
-        }
-
-        async function syncData(manual = false) {
-            setSyncStatus('同步中...', true);
-            try {
-                const res = await fetch(getApiUrl());
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
+// ... existing code ... -->
                 if (data && data.ok) {
                     state = {
                         today: data.today || getLocalToday(),
@@ -954,257 +872,19 @@
                         expenses: data.expenses || [],
                         monthly: data.monthly || [],
                         assets: data.assets || [],
-                        wishlist: data.wishlist || []
+                        wishlist: data.wishlist || [],
+                        wishlistError: data.wishlistError || ''
                     };
                     saveToCache();
-                    renderAll();
-                    setSyncStatus('已同步', false);
-                    if (manual) showToast('資料已與 Google 試算表同步完成');
-                } else {
-                    throw new Error(data.error || '回傳格式錯誤');
-                }
-            } catch (err) {
-                console.error('同步失敗:', err);
-                setSyncStatus('離線快取', false);
-                if (manual) showToast('同步失敗，目前顯示本機快取資料');
-            }
-        }
-
-        async function postAction(payload, successMsg, refreshAfter = false) {
-            setSyncStatus('儲存中...', true);
-            try {
-                const res = await fetch(getApiUrl(), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (!data.ok) throw new Error(data.error || '寫入失敗');
-                setSyncStatus('已同步', false);
-                if (successMsg) showToast(successMsg);
-                if (refreshAfter) await syncData(false);
-            } catch (err) {
-                console.error('POST 失敗:', err);
-                setSyncStatus('同步異常', false);
-                showToast('雲端寫入失敗，請檢查網路或重新同步');
-            }
-        }
-
-        // ==========================================
-        // 5. 分頁切換邏輯
-        // ==========================================
-        function switchTab(tab) {
-            currentTab = tab;
-            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-            document.getElementById('tab-' + tab).classList.remove('hidden');
-
-            // 桌面側邊欄樣式
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                const active = btn.dataset.tab === tab;
-                btn.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
-                    active ? 'bg-sage-600 text-white shadow-sm' : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800/70'
-                }`;
-            });
-
-            // 手機底部導覽樣式
-            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-                const active = btn.dataset.tab === tab;
-                btn.className = `mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
-                    active ? 'text-sage-600 dark:text-sage-400' : 'text-stone-400 dark:text-stone-500'
-                }`;
-            });
-
-            if (tab === 'finance') {
-                switchFinanceTab(currentFinanceTab);
-            }
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function switchFinanceTab(ftab) {
-            currentFinanceTab = ftab;
-            document.querySelectorAll('.ftab-panel').forEach(p => p.classList.add('hidden'));
-            document.getElementById('ftab-' + ftab).classList.remove('hidden');
-
-            document.querySelectorAll('.ftab-btn').forEach(btn => {
-                const active = btn.dataset.ftab === ftab;
-                btn.className = `ftab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                    active ? 'bg-sage-600 text-white shadow-sm' : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-                }`;
-            });
-            renderFinanceCharts();
-        }
-
-        // ==========================================
-        // 6. 渲染首頁：每日任務、緊急任務、靈感字卡、體態與飲食
-        // ==========================================
-        function renderHomeDailyTasks() {
-            const counters = state.dailyTasks.filter(t => t.type === 'counter');
-            const checks = state.dailyTasks.filter(t => t.type !== 'counter');
-            const doneCount = state.dailyTasks.filter(t => t.progress >= t.target).length;
-            document.getElementById('home-daily-badge').textContent = `${doneCount} / ${state.dailyTasks.length}`;
-
-            // 計數型任務 (含喝水循環進度條邏輯)
-            const counterContainer = document.getElementById('home-counter-tasks');
-            if (counters.length === 0) {
-                counterContainer.innerHTML = '';
-            } else {
-                counterContainer.innerHTML = counters.map(t => {
-                    const step = Number(t.step) || 1;
-                    const target = Number(t.target) || 1;
-                    const cycleMax = Number(t.cycleMax) || 0;
-                    const progress = Number(t.progress) || 0;
-                    const isDone = progress >= target;
-
-                    // 關鍵循環進度條邏輯
-                    let fillPct = 0;
-                    if (isDone) {
-                        fillPct = 100;
-                    } else if (cycleMax > 0) {
-                        fillPct = ((progress % cycleMax) / cycleMax) * 100;
-                    } else {
-                        fillPct = Math.min(100, (progress / target) * 100);
-                    }
-
-                    const curUnits = Math.floor(progress / step);
-                    const totalUnits = Math.ceil(target / step);
-
-                    return `
-                        <div class="p-4 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-                            isDone
-                                ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-400/80 dark:border-emerald-700'
-                                : 'bg-stone-50/80 dark:bg-stone-800/40 border-stone-200/60 dark:border-stone-700/60'
-                        }">
-                            <div class="flex items-start justify-between gap-2 mb-3">
-                                <div>
-                                    <span class="inline-block px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white dark:bg-stone-800 text-stone-500 dark:text-stone-400 mb-1">${escapeHTML(t.category)}</span>
-                                    <h4 class="font-bold text-sm text-stone-900 dark:text-stone-50 flex items-center gap-1.5">
-                                        ${escapeHTML(t.title)}
-                                        ${isDone ? '<span class="text-emerald-600 dark:text-emerald-400 text-xs">✓ 已達標</span>' : ''}
-                                    </h4>
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button onclick="adjustCounterTask(${t.row}, -${step})" class="w-8 h-8 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-700 flex items-center justify-center text-stone-600 dark:text-stone-300 active:scale-90 transition-all" aria-label="減少">
-                                        <i data-lucide="minus" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button onclick="adjustCounterTask(${t.row}, ${step})" class="h-8 px-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold flex items-center justify-center active:scale-90 transition-all shadow-sm">
-                                        +${step}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- 進度條 -->
-                            <div class="w-full h-2.5 bg-stone-200/80 dark:bg-stone-700 rounded-full overflow-hidden">
-                                <div class="h-full rounded-full transition-all duration-300 ${isDone ? 'bg-emerald-500' : 'bg-sage-500'}" style="width: ${fillPct}%"></div>
-                            </div>
-
-                            <!-- 下方單位計數與精確數值 -->
-                            <div class="flex items-center justify-between text-xs mt-2">
-                                <span class="font-bold ${isDone ? 'text-emerald-700 dark:text-emerald-400' : 'text-sage-700 dark:text-sage-300'}">${curUnits} / ${totalUnits}</span>
-                                <span class="text-stone-500 dark:text-stone-400">${progress} / ${target} ${escapeHTML(t.unit)}</span>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            // 一鍵打勾型任務
-            const checkContainer = document.getElementById('home-check-tasks');
-            checkContainer.innerHTML = checks.map(t => {
-                const isDone = t.progress >= t.target;
-                return `
-                    <button onclick="toggleCheckTask(${t.row})" class="text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 active:scale-[0.98] ${
-                        isDone
-                            ? 'bg-sage-50 dark:bg-sage-900/30 border-sage-400 dark:border-sage-600'
-                            : 'bg-stone-50/70 dark:bg-stone-800/40 border-stone-200/60 dark:border-stone-700/60 hover:border-stone-300'
-                    }">
-                        <div class="min-w-0">
-                            <span class="text-[10px] font-semibold text-stone-400 dark:text-stone-500 block">${escapeHTML(t.category)}</span>
-                            <span class="text-sm font-bold truncate block ${isDone ? 'text-sage-800 dark:text-sage-200' : 'text-stone-800 dark:text-stone-100'}">${escapeHTML(t.title)}</span>
-                        </div>
-                        <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                            isDone ? 'bg-sage-600 text-white' : 'border-2 border-stone-300 dark:border-stone-600'
-                        }">
-                            ${isDone ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function adjustCounterTask(row, delta) {
-            const task = state.dailyTasks.find(t => t.row === row);
-            if (!task) return;
-            const nextVal = Math.max(0, (Number(task.progress) || 0) + delta);
-            task.progress = nextVal;
-            task.doneToday = nextVal >= task.target;
-            saveToCache();
-            renderHomeDailyTasks();
-            lucide.createIcons();
-            postAction({ action: 'updateDailyProgress', row: task.row, progress: nextVal });
-        }
-
-        function toggleCheckTask(row) {
-            const task = state.dailyTasks.find(t => t.row === row);
-            if (!task) return;
-            const nextVal = task.progress >= task.target ? 0 : task.target;
-            task.progress = nextVal;
-            task.doneToday = nextVal >= task.target;
-            saveToCache();
-            renderHomeDailyTasks();
-            lucide.createIcons();
-            postAction({ action: 'updateDailyProgress', row: task.row, progress: nextVal });
-        }
-
-        // 首頁緊急任務
-        function renderHomeUrgentTasks() {
-            const list = document.getElementById('home-urgent-list');
-            const filtered = showCompletedUrgent ? state.urgentTasks : state.urgentTasks.filter(t => !t.done);
-            document.getElementById('btn-toggle-completed-urgent').textContent = showCompletedUrgent ? '隱藏已完成' : '顯示已完成';
-
-            if (filtered.length === 0) {
-                list.innerHTML = `<div class="text-center py-8 text-xs text-stone-400 dark:text-stone-500">目前沒有待處理的緊急任務，太棒了！</div>`;
-                return;
-            }
-
-            list.innerHTML = filtered.map(t => {
-                const pColor = t.priority === '高'
-                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
-                    : t.priority === '中'
-                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                        : 'bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-300';
-                return `
-                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 hover:bg-stone-100/80 dark:hover:bg-stone-800 transition-all">
-                        <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
-                            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleUrgent(${t.row})" class="w-5 h-5 rounded-lg accent-sage-600 cursor-pointer shrink-0">
-                            <div class="min-w-0">
-                                <p class="text-sm font-semibold truncate ${t.done ? 'line-through text-stone-400' : 'text-stone-800 dark:text-stone-100'}">${escapeHTML(t.title)}</p>
-                                ${t.dueDate ? `<p class="text-[11px] text-stone-400 mt-0.5">截止：${escapeHTML(t.dueDate)}</p>` : ''}
-                            </div>
-                        </label>
-                        <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold shrink-0 ${pColor}">${escapeHTML(t.priority)}</span>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function toggleShowCompletedUrgent() {
-            showCompletedUrgent = !showCompletedUrgent;
-            renderHomeUrgentTasks();
-        }
-
-        function toggleUrgent(row) {
-            const task = state.urgentTasks.find(t => t.row === row);
-            if (!task) return;
-            task.done = !task.done;
-            saveToCache();
-            renderHomeUrgentTasks();
-            renderManageTasks();
-            postAction({ action: 'toggleUrgentTask', row: task.row, done: task.done }, task.done ? '已完成緊急任務' : '已恢復待辦');
-        }
-
+// ... existing code ... -->
         // 首頁靈感推薦字卡
+        function getInspirationPool() {
+            const activePool = (state.wishlist || []).filter(w => w.status === '待執行' || w.status === '進行中');
+            return activePool.length > 0 ? activePool : (state.wishlist || []);
+        }
+
         function shuffleInspiration() {
-            const pool = state.wishlist.filter(w => w.status === '待執行' || w.status === '進行中');
+            const pool = getInspirationPool();
             if (pool.length === 0) {
                 currentInspiration = null;
             } else if (pool.length === 1) {
@@ -1221,13 +901,24 @@
 
         function renderInspirationCard() {
             const box = document.getElementById('home-inspiration-card');
-            if (!currentInspiration) {
-                const pool = state.wishlist.filter(w => w.status === '待執行' || w.status === '進行中');
-                if (pool.length > 0) currentInspiration = pool[0];
+            const pool = getInspirationPool();
+
+            if (!currentInspiration || !pool.some(w => w.row === currentInspiration.row)) {
+                currentInspiration = pool.length > 0 ? pool[0] : null;
             }
 
             if (!currentInspiration) {
-                box.innerHTML = `<p class="text-sm text-stone-500 py-4">目前靈感清單中沒有待執行的項目，去新增幾個吧！</p>`;
+                if (state.wishlistError) {
+                    box.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 space-y-1.5">
+                            <p class="text-xs font-bold text-amber-800 dark:text-amber-300">尚未成功讀取《靈感與願望清單總表》</p>
+                            <p class="text-[11px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">請確認 Apps Script 中的試算表網址是否正確，或重新部署授權。</p>
+                            <p class="text-[10px] text-stone-400 font-mono truncate">${escapeHTML(state.wishlistError)}</p>
+                        </div>
+                    `;
+                } else {
+                    box.innerHTML = `<p class="text-sm text-stone-500 py-4">目前靈感清單尚無項目，點擊下方去新增幾個吧！</p>`;
+                }
                 return;
             }
 
@@ -1246,194 +937,28 @@
                 </div>
             `;
         }
-
-        // 首頁體重與飲食摘要
-        function renderHomeHealth() {
-            const wBox = document.getElementById('home-weight-summary');
-            const latest = state.weights.length > 0 ? state.weights[state.weights.length - 1] : null;
-            const goalWeight = 75;
-            const startWeight = 85;
-
-            if (!latest) {
-                wBox.innerHTML = `<p class="text-sm text-stone-400 py-6 text-center">尚無體重紀錄</p>`;
-            } else {
-                const progressPct = Math.max(0, Math.min(100, Math.round(((startWeight - latest.weight) / (startWeight - goalWeight)) * 100)));
-                const remain = Math.max(0, (latest.weight - goalWeight)).toFixed(2);
-                wBox.innerHTML = `
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50">
-                            <span class="text-xs text-stone-400 block">最新體重</span>
-                            <span class="text-2xl font-bold text-stone-900 dark:text-stone-50">${latest.weight} <span class="text-xs font-medium text-stone-400">kg</span></span>
-                        </div>
-                        <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50">
-                            <span class="text-xs text-stone-400 block">體脂率</span>
-                            <span class="text-2xl font-bold text-stone-900 dark:text-stone-50">${latest.bodyFat || '--'} <span class="text-xs font-medium text-stone-400">%</span></span>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-xs mb-1.5">
-                            <span class="font-semibold text-stone-600 dark:text-stone-300">距離目標 ${goalWeight} kg</span>
-                            <span class="font-bold text-emerald-600 dark:text-emerald-400">還差 ${remain} kg</span>
-                        </div>
-                        <div class="w-full h-2.5 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${progressPct}%"></div>
-                        </div>
-                        <p class="text-[11px] text-stone-400 mt-2">最後測量：${escapeHTML(latest.date)} ${latest.note ? '· ' + escapeHTML(latest.note) : ''}</p>
-                    </div>
-                `;
-            }
-
-            // 近期 5 筆飲食
-            const dBox = document.getElementById('home-diet-list');
-            const recentDiets = state.diets.slice(0, 5);
-            if (recentDiets.length === 0) {
-                dBox.innerHTML = `<p class="text-sm text-stone-400 py-6 text-center">尚無飲食紀錄</p>`;
-            } else {
-                dBox.innerHTML = recentDiets.map(d => `
-                    <div class="p-3 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 mb-0.5">
-                                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">${escapeHTML(d.meal || '餐點')}</span>
-                                <span class="text-[11px] text-stone-400">${escapeHTML(d.date)}</span>
-                            </div>
-                            <p class="text-sm font-medium text-stone-800 dark:text-stone-100 truncate">${escapeHTML(d.content)}</p>
-                        </div>
-                        ${d.evaluation ? `<span class="text-xs text-sage-600 dark:text-sage-400 font-medium shrink-0 sm:max-w-[40%] truncate">${escapeHTML(d.evaluation)}</span>` : ''}
-                    </div>
-                `).join('');
-            }
-        }
-
-        // ==========================================
-        // 7. 渲染分頁 2：任務管理
-        // ==========================================
-        function renderManageTasks() {
-            const dList = document.getElementById('manage-daily-list');
-            dList.innerHTML = state.dailyTasks.map(t => `
-                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold truncate">${escapeHTML(t.title)}</span>
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-stone-200/70 dark:bg-stone-700 text-stone-600 dark:text-stone-300">${t.type === 'counter' ? '進度條' : '打勾'}</span>
-                        </div>
-                        <p class="text-xs text-stone-400 mt-0.5">
-                            ${escapeHTML(t.category)} ${t.type === 'counter' ? `· 每次 +${t.step} / 目標 ${t.target} ${escapeHTML(t.unit)}` : ''}
-                        </p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="openDailyModal(${t.row})" class="p-2 rounded-xl hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button onclick="confirmDelete('刪除每日任務「${escapeHTML(t.title)}」？', () => deleteDailyTask(${t.row}))" class="p-2 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/30 text-stone-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                </div>
-            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無每日任務</p>`;
-
-            const uList = document.getElementById('manage-urgent-list');
-            uList.innerHTML = state.urgentTasks.map(t => `
-                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40">
-                    <div class="min-w-0">
-                        <p class="text-sm font-bold truncate ${t.done ? 'line-through text-stone-400' : ''}">${escapeHTML(t.title)}</p>
-                        <p class="text-xs text-stone-400 mt-0.5">優先度：${escapeHTML(t.priority)} ${t.dueDate ? '· 截止 ' + escapeHTML(t.dueDate) : ''}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="openUrgentModal(${t.row})" class="p-2 rounded-xl hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button onclick="confirmDelete('刪除緊急任務「${escapeHTML(t.title)}」？', () => deleteUrgentTask(${t.row}))" class="p-2 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/30 text-stone-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                    </div>
-                </div>
-            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無緊急任務</p>`;
-        }
-
-        // ==========================================
-        // 8. 渲染分頁 3：靈感清單
-        // ==========================================
-        function renderWishlist() {
-            const search = (document.getElementById('wishlist-search').value || '').toLowerCase();
-            const statusFilter = document.getElementById('wishlist-filter-status').value;
-            const catSelect = document.getElementById('wishlist-filter-category');
-            const currentCat = catSelect.value;
-
-            // 動態更新分類選項
-            const cats = ['全部', ...new Set(state.wishlist.map(w => w.category).filter(Boolean))];
-            catSelect.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}" ${c === currentCat ? 'selected' : ''}>${c === '全部' ? '全部分類' : escapeHTML(c)}</option>`).join('');
-
-            const filtered = state.wishlist.filter(w => {
-                if (statusFilter !== '全部' && w.status !== statusFilter) return false;
-                if (currentCat !== '全部' && w.category !== currentCat) return false;
-                if (search) {
-                    const blob = `${w.title} ${w.tags} ${w.location} ${w.note} ${w.category}`.toLowerCase();
-                    if (!blob.includes(search)) return false;
-                }
-                return true;
-            });
-
+// ... existing code ... -->
             const grid = document.getElementById('wishlist-grid');
             if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-stone-400">找不到符合條件的靈感項目</div>`;
+                if (state.wishlistError && state.wishlist.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-full p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-center space-y-1.5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">無法讀取《靈感與願望清單總表》</p>
+                            <p class="text-xs text-amber-700/90 dark:text-amber-400/90">請檢查 Apps Script 第 2 行的試算表網址是否正確，並確認已完成「管理部署作業 ＞ 建立新版本」授權。</p>
+                            <p class="text-[11px] text-stone-400 font-mono">${escapeHTML(state.wishlistError)}</p>
+                        </div>
+                    `;
+                } else {
+                    grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-stone-400">找不到符合條件的靈感項目</div>`;
+                }
                 return;
             }
-
-            grid.innerHTML = filtered.map(w => {
-                const sBadge = w.status === '已完成'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                    : w.status === '進行中'
-                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                        : 'bg-warmgold-100 text-warmgold-700 dark:bg-warmgold-600/20 dark:text-warmgold-300';
-                return `
-                    <div class="p-4 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/60 dark:border-stone-700/60 flex flex-col justify-between gap-3">
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${sBadge}">${escapeHTML(w.status)}</span>
-                                <div class="flex items-center gap-1">
-                                    <button onclick="openWishlistModal(${w.row})" class="p-1.5 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-400"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                                    <button onclick="confirmDelete('刪除「${escapeHTML(w.title)}」？', () => deleteWishlist(${w.row}))" class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/30 text-stone-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                                </div>
-                            </div>
-                            <h4 class="font-bold text-sm text-stone-900 dark:text-stone-50">${escapeHTML(w.title)}</h4>
-                            <div class="flex flex-wrap gap-1.5 text-[11px] text-stone-500 dark:text-stone-400">
-                                ${w.category ? `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800">${escapeHTML(w.category)}</span>` : ''}
-                                ${w.duration ? `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800">⏱ ${escapeHTML(w.duration)}</span>` : ''}
-                                ${w.location ? `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800">📍 ${escapeHTML(w.location)}</span>` : ''}
-                            </div>
-                            ${w.note ? `<p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHTML(w.note)}</p>` : ''}
-                        </div>
-                        ${w.tags ? `<p class="text-[11px] text-sage-600 dark:text-sage-400 font-medium"># ${escapeHTML(w.tags)}</p>` : ''}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ==========================================
-        // 9. 渲染分頁 4：財務專區 (記帳、月度、資產)
-        // ==========================================
-        function renderExpenses() {
-            const q = (document.getElementById('expense-search').value || '').toLowerCase();
-            const filtered = state.expenses.filter(e => {
-                if (!q) return true;
-                return `${e.item} ${e.category} ${e.payment} ${e.note} ${e.date}`.toLowerCase().includes(q);
-            });
-
-            const list = document.getElementById('finance-expense-list');
-            list.innerHTML = filtered.slice(0, 60).map(e => `
-                <div class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 hover:bg-stone-100/90 dark:hover:bg-stone-800 transition-all">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-sage-100 dark:bg-sage-900/50 text-sage-700 dark:text-sage-300 shrink-0">${escapeHTML(e.category)}</span>
-                            <span class="text-sm font-bold text-stone-800 dark:text-stone-100 truncate">${escapeHTML(e.item)}</span>
-                        </div>
-                        <p class="text-xs text-stone-400 mt-0.5">${escapeHTML(e.date)} · ${escapeHTML(e.payment || '現金')} ${e.note ? '· ' + escapeHTML(e.note) : ''}</p>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-sm font-bold text-stone-900 dark:text-stone-50">${formatNT(e.amount)}</span>
-                        <button onclick="openExpenseModal(${e.row})" class="p-1.5 rounded-lg hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-400"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                        <button onclick="confirmDelete('刪除此筆記帳「${escapeHTML(e.item)}」？', () => deleteExpense(${e.row}))" class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/30 text-stone-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </div>
-                </div>
-            `).join('') || `<p class="text-xs text-stone-400 text-center py-8">尚無記帳資料</p>`;
-        }
-
+// ... existing code ... -->
         function renderMonthlyAndAssets() {
-            // 月度卡片
+            // 月度卡片（僅顯示當月以前且有收支紀錄的月份）
+            const activeMonthly = getFilteredMonthly();
             const mBox = document.getElementById('monthly-cards');
-            mBox.innerHTML = [...state.monthly].reverse().map(m => `
+            mBox.innerHTML = [...activeMonthly].reverse().map(m => `
                 <div class="p-5 rounded-3xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/60 dark:border-stone-800 shadow-bento dark:shadow-bento-dark space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-base">${escapeHTML(m.month)}</span>
@@ -1448,357 +973,20 @@
                         <span>餐飲：${formatNT(m.foodExpense)}</span>
                     </div>
                 </div>
-            `).join('');
-
-            // 資產明細
-            const aBox = document.getElementById('assets-list');
-            const totalMV = state.assets.reduce((s, a) => s + (Number(a.marketValue) || 0), 0);
-            document.getElementById('assets-total-label').textContent = `總市值約 ${formatNT(totalMV)}`;
-
-            aBox.innerHTML = state.assets.map(a => `
-                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-stone-200/80 dark:bg-stone-700 text-stone-600 dark:text-stone-300">${escapeHTML(a.type)}</span>
-                            <span class="font-bold text-sm">${escapeHTML(a.name)}</span>
-                        </div>
-                        <p class="text-xs text-stone-400 mt-0.5">${a.qty ? '數量：' + escapeHTML(a.qty) + ' · ' : ''}佔比 ${escapeHTML(a.ratio || '--')}</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="font-bold text-sm">${formatNT(a.marketValue)}</p>
-                        ${a.pnl ? `<p class="text-xs font-semibold ${a.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${a.pnl >= 0 ? '+' : ''}${formatNT(a.pnl)}</p>` : ''}
-                    </div>
-                </div>
-            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無資產資料</p>`;
-        }
-
-        function renderFinanceCharts() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const textColor = isDark ? '#A8A29E' : '#78716C';
-            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
-            const palette = ['#557D5D', '#D99B26', '#C27D63', '#64748B', '#3B82F6', '#8B5CF6', '#EC4899'];
-
-            // 1. 支出分類圖
-            if (currentFinanceTab === 'expenses') {
-                const map = {};
-                let total = 0;
-                state.expenses.forEach(e => {
-                    const c = e.category || '其他';
-                    map[c] = (map[c] || 0) + (Number(e.amount) || 0);
-                    total += (Number(e.amount) || 0);
-                });
-                document.getElementById('expense-total-label').textContent = `共計 ${formatNT(total)}`;
-                const labels = Object.keys(map);
-                const vals = Object.values(map);
-
-                if (charts.expenseCat) charts.expenseCat.destroy();
-                charts.expenseCat = new Chart(document.getElementById('expenseCategoryChart'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: labels.length ? labels : ['無資料'],
-                        datasets: [{
-                            data: vals.length ? vals : [1],
-                            backgroundColor: vals.length ? palette : ['#E7E5E4'],
-                            borderWidth: 2,
-                            borderColor: isDark ? '#1B1E1C' : '#FFFFFF'
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
-                });
-
-                document.getElementById('expense-category-breakdown').innerHTML = labels.map((l, i) => `
-                    <div class="flex items-center justify-between py-1">
-                        <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${palette[i % palette.length]}"></span>${escapeHTML(l)}</span>
-                        <span class="font-bold">${formatNT(vals[i])} (${total ? Math.round(vals[i] / total * 100) : 0}%)</span>
-                    </div>
-                `).join('');
-            }
-
-            // 2. 月度收支長條圖
+            `).join('') || `<div class="col-span-full text-center py-8 text-xs text-stone-400">目前尚無已發生的月度收支資料</div>`;
+// ... existing code ... -->
+            // 2. 月度收支長條圖（僅顯示當月以前且有收支紀錄的月份）
             if (currentFinanceTab === 'monthly') {
+                const activeMonthly = getFilteredMonthly();
                 if (charts.monthly) charts.monthly.destroy();
                 charts.monthly = new Chart(document.getElementById('monthlyChart'), {
                     type: 'bar',
                     data: {
-                        labels: state.monthly.map(m => m.month),
+                        labels: activeMonthly.map(m => m.month),
                         datasets: [
-                            { label: '總收入', data: state.monthly.map(m => m.income), backgroundColor: '#557D5D', borderRadius: 8 },
-                            { label: '總支出', data: state.monthly.map(m => m.expense), backgroundColor: '#D99B26', borderRadius: 8 }
+                            { label: '總收入', data: activeMonthly.map(m => m.income), backgroundColor: '#557D5D', borderRadius: 8 },
+                            { label: '總支出', data: activeMonthly.map(m => m.expense), backgroundColor: '#D99B26', borderRadius: 8 }
                         ]
                     },
                     options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { labels: { color: textColor } } },
-                        scales: {
-                            x: { grid: { display: false }, ticks: { color: textColor } },
-                            y: { grid: { color: gridColor }, ticks: { color: textColor } }
-                        }
-                    }
-                });
-            }
-
-            // 3. 資產配置圓餅圖
-            if (currentFinanceTab === 'assets') {
-                if (charts.assets) charts.assets.destroy();
-                const valid = state.assets.filter(a => a.marketValue > 0);
-                charts.assets = new Chart(document.getElementById('assetsChart'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: valid.map(a => a.name),
-                        datasets: [{
-                            data: valid.map(a => a.marketValue),
-                            backgroundColor: palette,
-                            borderWidth: 2,
-                            borderColor: isDark ? '#1B1E1C' : '#FFFFFF'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '62%',
-                        plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10 } } }
-                    }
-                });
-            }
-        }
-
-        // ==========================================
-        // 10. Modal 控制與表單送出
-        // ==========================================
-        function openModal(id) {
-            const el = document.getElementById(id);
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-        }
-        function closeModal(id) {
-            const el = document.getElementById(id);
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-        }
-
-        function confirmDelete(msg, onConfirm) {
-            document.getElementById('confirm-message').textContent = msg;
-            const btn = document.getElementById('confirm-yes-btn');
-            btn.onclick = () => {
-                closeModal('modal-confirm');
-                onConfirm();
-            };
-            openModal('modal-confirm');
-        }
-
-        // 設定 Modal
-        function openSettingsModal() {
-            document.getElementById('input-api-url').value = getApiUrl();
-            openModal('modal-settings');
-        }
-        function saveSettings() {
-            const url = document.getElementById('input-api-url').value.trim();
-            if (url) localStorage.setItem(API_URL_KEY, url);
-            closeModal('modal-settings');
-            syncData(true);
-        }
-        function clearLocalCache() {
-            localStorage.removeItem(CACHE_KEY);
-            closeModal('modal-settings');
-            showToast('已清除本機快取，重新同步中...');
-            syncData(true);
-        }
-
-        // 每日任務 Modal
-        function toggleDailyCounterFields() {
-            const isCounter = document.getElementById('daily-type').value === 'counter';
-            const box = document.getElementById('daily-counter-fields');
-            box.classList.toggle('hidden', !isCounter);
-            box.classList.toggle('grid', isCounter);
-        }
-        function openDailyModal(row = null) {
-            const task = row ? state.dailyTasks.find(t => t.row === row) : null;
-            document.getElementById('modal-daily-title').textContent = task ? '編輯每日任務' : '新增每日任務';
-            document.getElementById('daily-row').value = task ? task.row : '';
-            document.getElementById('daily-title').value = task ? task.title : '';
-            document.getElementById('daily-category').value = task ? task.category : '日常';
-            document.getElementById('daily-type').value = task ? task.type : 'check';
-            document.getElementById('daily-step').value = task ? task.step : 5;
-            document.getElementById('daily-target').value = task ? task.target : 30;
-            document.getElementById('daily-cycle').value = task ? task.cycleMax : 0;
-            document.getElementById('daily-unit').value = task ? task.unit : '分鐘';
-            toggleDailyCounterFields();
-            openModal('modal-daily');
-        }
-        function submitDailyTask(e) {
-            e.preventDefault();
-            const row = document.getElementById('daily-row').value;
-            const payload = {
-                action: 'saveDailyTask',
-                row: row ? Number(row) : undefined,
-                title: document.getElementById('daily-title').value.trim(),
-                category: document.getElementById('daily-category').value.trim() || '日常',
-                type: document.getElementById('daily-type').value,
-                step: Number(document.getElementById('daily-step').value) || 1,
-                target: Number(document.getElementById('daily-target').value) || 1,
-                cycleMax: Number(document.getElementById('daily-cycle').value) || 0,
-                unit: document.getElementById('daily-unit').value.trim()
-            };
-            closeModal('modal-daily');
-            postAction(payload, row ? '已更新每日任務' : '已新增每日任務', true);
-        }
-        function deleteDailyTask(row) {
-            state.dailyTasks = state.dailyTasks.filter(t => t.row !== row);
-            renderAll();
-            postAction({ action: 'deleteDailyTask', row }, '已刪除每日任務', true);
-        }
-
-        // 緊急任務 Modal
-        function openUrgentModal(row = null) {
-            const task = row ? state.urgentTasks.find(t => t.row === row) : null;
-            document.getElementById('modal-urgent-title').textContent = task ? '編輯緊急任務' : '新增緊急任務';
-            document.getElementById('urgent-row').value = task ? task.row : '';
-            document.getElementById('urgent-done').value = task ? (task.done ? '1' : '0') : '0';
-            document.getElementById('urgent-title').value = task ? task.title : '';
-            document.getElementById('urgent-due').value = task ? task.dueDate : '';
-            document.getElementById('urgent-priority').value = task ? task.priority : '高';
-            openModal('modal-urgent');
-        }
-        function submitUrgentTask(e) {
-            e.preventDefault();
-            const row = document.getElementById('urgent-row').value;
-            const payload = {
-                action: 'saveUrgentTask',
-                row: row ? Number(row) : undefined,
-                title: document.getElementById('urgent-title').value.trim(),
-                dueDate: document.getElementById('urgent-due').value,
-                priority: document.getElementById('urgent-priority').value,
-                done: document.getElementById('urgent-done').value === '1'
-            };
-            closeModal('modal-urgent');
-            postAction(payload, row ? '已更新緊急任務' : '已新增緊急任務', true);
-        }
-        function deleteUrgentTask(row) {
-            state.urgentTasks = state.urgentTasks.filter(t => t.row !== row);
-            renderAll();
-            postAction({ action: 'deleteUrgentTask', row }, '已刪除緊急任務', true);
-        }
-
-        // 體重 Modal
-        function openWeightModal() {
-            document.getElementById('weight-date').value = getLocalToday();
-            document.getElementById('weight-val').value = '';
-            document.getElementById('weight-fat').value = '';
-            document.getElementById('weight-note').value = '';
-            openModal('modal-weight');
-        }
-        function submitWeight(e) {
-            e.preventDefault();
-            const payload = {
-                action: 'addWeight',
-                date: document.getElementById('weight-date').value,
-                weight: Number(document.getElementById('weight-val').value),
-                bodyFat: Number(document.getElementById('weight-fat').value) || 0,
-                note: document.getElementById('weight-note').value.trim()
-            };
-            closeModal('modal-weight');
-            postAction(payload, '已記錄最新體重', true);
-        }
-
-        // 靈感清單 Modal
-        function openWishlistModal(row = null) {
-            const w = row ? state.wishlist.find(x => x.row === row) : null;
-            document.getElementById('modal-wishlist-title').textContent = w ? '編輯靈感項目' : '新增靈感項目';
-            document.getElementById('wish-row').value = w ? w.row : '';
-            document.getElementById('wish-title').value = w ? w.title : '';
-            document.getElementById('wish-category').value = w ? w.category : '美食與清單';
-            document.getElementById('wish-status').value = w ? w.status : '待執行';
-            document.getElementById('wish-duration').value = w ? w.duration : '1-2小時';
-            document.getElementById('wish-energy').value = w ? w.energy : '中耗能-微出門或動腦';
-            document.getElementById('wish-tags').value = w ? w.tags : '';
-            document.getElementById('wish-location').value = w ? w.location : '';
-            document.getElementById('wish-note').value = w ? w.note : '';
-            openModal('modal-wishlist');
-        }
-        function submitWishlist(e) {
-            e.preventDefault();
-            const row = document.getElementById('wish-row').value;
-            const payload = {
-                action: 'saveWishlist',
-                row: row ? Number(row) : undefined,
-                title: document.getElementById('wish-title').value.trim(),
-                category: document.getElementById('wish-category').value.trim(),
-                status: document.getElementById('wish-status').value,
-                duration: document.getElementById('wish-duration').value.trim(),
-                energy: document.getElementById('wish-energy').value.trim(),
-                tags: document.getElementById('wish-tags').value.trim(),
-                location: document.getElementById('wish-location').value.trim(),
-                note: document.getElementById('wish-note').value.trim()
-            };
-            closeModal('modal-wishlist');
-            postAction(payload, row ? '已更新靈感項目' : '已新增靈感項目', true);
-        }
-        function deleteWishlist(row) {
-            state.wishlist = state.wishlist.filter(w => w.row !== row);
-            renderAll();
-            postAction({ action: 'deleteWishlist', row }, '已刪除靈感項目', true);
-        }
-
-        // 記帳 Modal
-        function openExpenseModal(row = null) {
-            const e = row ? state.expenses.find(x => x.row === row) : null;
-            document.getElementById('modal-expense-title').textContent = e ? '編輯記帳' : '新增記帳';
-            document.getElementById('exp-row').value = e ? e.row : '';
-            document.getElementById('exp-date').value = e ? e.date : getLocalToday();
-            document.getElementById('exp-amount').value = e ? e.amount : '';
-            document.getElementById('exp-item').value = e ? e.item : '';
-            document.getElementById('exp-category').value = e ? e.category : '餐飲';
-            document.getElementById('exp-payment').value = e ? e.payment : '信用卡';
-            document.getElementById('exp-note').value = e ? e.note : '';
-            openModal('modal-expense');
-        }
-        function submitExpense(e) {
-            e.preventDefault();
-            const row = document.getElementById('exp-row').value;
-            const payload = {
-                action: 'saveExpense',
-                row: row ? Number(row) : undefined,
-                date: document.getElementById('exp-date').value,
-                amount: Number(document.getElementById('exp-amount').value),
-                item: document.getElementById('exp-item').value.trim(),
-                category: document.getElementById('exp-category').value,
-                payment: document.getElementById('exp-payment').value,
-                note: document.getElementById('exp-note').value.trim()
-            };
-            closeModal('modal-expense');
-            postAction(payload, row ? '已更新記帳' : '已新增記帳', true);
-        }
-        function deleteExpense(row) {
-            state.expenses = state.expenses.filter(x => x.row !== row);
-            renderAll();
-            postAction({ action: 'deleteExpense', row }, '已刪除記帳紀錄', true);
-        }
-
-        // ==========================================
-        // 11. 初始化啟動
-        // ==========================================
-        function renderAll() {
-            renderHomeDailyTasks();
-            renderHomeUrgentTasks();
-            renderInspirationCard();
-            renderHomeHealth();
-            renderManageTasks();
-            renderWishlist();
-            renderExpenses();
-            renderMonthlyAndAssets();
-            if (currentTab === 'finance') renderFinanceCharts();
-            lucide.createIcons();
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initTheme();
-            updateHeaderTime();
-            setInterval(updateHeaderTime, 60000);
-            switchTab('home');
-            loadFromCache();
-            syncData(false);
-        });
-    </script>
-</body>
-</html>
+// ... existing code ... -->
