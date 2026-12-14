@@ -73,12 +73,24 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
-        /* 自訂捲軸與手機安全區域 */
+        /* 全域觸控優化：避免手機雙擊縮放延遲與點擊閃爍 */
+        html, body {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        button, a, input, select, textarea, label, [role="button"] {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            cursor: pointer;
+        }
+        /* 自訂捲軸 */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.35); border-radius: 9999px; }
-        body { -webkit-tap-highlight-color: transparent; }
-        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+
+        /* 手機安全區域 */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
 
         @keyframes slideUpFade {
             from { opacity: 0; transform: translate(-50%, 16px); }
@@ -95,13 +107,37 @@
 </head>
 <body class="bg-surface-light dark:bg-surface-dark text-stone-800 dark:text-stone-100 transition-colors duration-300 min-h-screen antialiased selection:bg-sage-200 dark:selection:bg-sage-800">
 
+    <!-- 手機版專屬頂部固定列 (md 以下顯示) -->
+    <div class="md:hidden sticky top-0 z-40 bg-surface-cardLight/95 dark:bg-surface-cardDark/95 backdrop-blur-md border-b border-stone-200/70 dark:border-stone-800 pt-safe">
+        <div class="flex items-center justify-between px-4 h-14">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sage-500 to-sage-700 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                </div>
+                <span class="font-bold text-base tracking-tight text-stone-900 dark:text-stone-50">生活儀表板</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button type="button" data-action="sync" class="flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-stone-100 dark:bg-stone-800 text-xs font-semibold text-stone-600 dark:text-stone-300 active:scale-95 transition-all">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-icon text-sage-600 dark:text-sage-400"></i>
+                    <span class="sync-status-text">同步</span>
+                </button>
+                <button type="button" data-action="toggle-theme" class="w-10 h-10 flex items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 active:scale-95 transition-all" aria-label="切換深淺色模式">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-warmgold-400"></i>
+                </button>
+                <button type="button" data-action="open-settings" class="w-10 h-10 flex items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 active:scale-95 transition-all" aria-label="連線設定">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 整體版面：桌面端左側導覽列 + 主內容區 -->
     <div class="flex min-h-screen">
 
         <!-- 桌面端左側固定側邊欄 (md 以上顯示) -->
         <aside class="hidden md:flex md:flex-col w-64 fixed inset-y-0 left-0 bg-surface-cardLight dark:bg-surface-cardDark border-r border-stone-200/70 dark:border-stone-800/80 z-30 p-5 justify-between">
             <div>
-                <!-- 品牌標題 -->
                 <div class="flex items-center gap-3 px-2 mb-8">
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sage-500 to-sage-700 flex items-center justify-center text-white shadow-sm shrink-0">
                         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -112,33 +148,33 @@
                     </div>
                 </div>
 
-                <!-- 主選單 -->
+                <!-- 桌面端主選單 -->
                 <nav class="space-y-1.5" id="desktop-nav">
-                    <button onclick="switchTab('home')" data-tab="home" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
-                        <i data-lucide="home" class="w-5 h-5"></i>
-                        <span>首頁總覽</span>
+                    <button type="button" data-tab="home" class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+                        <i data-lucide="home" class="w-5 h-5 pointer-events-none"></i>
+                        <span class="pointer-events-none">首頁總覽</span>
                     </button>
-                    <button onclick="switchTab('tasks')" data-tab="tasks" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
-                        <i data-lucide="check-square" class="w-5 h-5"></i>
-                        <span>任務管理</span>
+                    <button type="button" data-tab="tasks" class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+                        <i data-lucide="check-square" class="w-5 h-5 pointer-events-none"></i>
+                        <span class="pointer-events-none">任務管理</span>
                     </button>
-                    <button onclick="switchTab('wishlist')" data-tab="wishlist" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
-                        <i data-lucide="sparkles" class="w-5 h-5"></i>
-                        <span>靈感清單</span>
+                    <button type="button" data-tab="wishlist" class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+                        <i data-lucide="sparkles" class="w-5 h-5 pointer-events-none"></i>
+                        <span class="pointer-events-none">靈感清單</span>
                     </button>
                     <div class="pt-3 mt-3 border-t border-stone-200/60 dark:border-stone-800">
                         <p class="px-4 text-[11px] font-semibold text-stone-400 dark:text-stone-500 uppercase tracking-wider mb-1.5">私人專區</p>
-                        <button onclick="switchTab('finance')" data-tab="finance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
-                            <i data-lucide="wallet" class="w-5 h-5"></i>
-                            <span>財務專區</span>
+                        <button type="button" data-tab="finance" class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all">
+                            <i data-lucide="wallet" class="w-5 h-5 pointer-events-none"></i>
+                            <span class="pointer-events-none">財務專區</span>
                         </button>
                     </div>
                 </nav>
             </div>
 
-            <!-- 底部工具：同步狀態與設定 -->
+            <!-- 底部工具 -->
             <div class="space-y-2 pt-4 border-t border-stone-200/60 dark:border-stone-800">
-                <button onclick="syncData(true)" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-xs font-medium transition-all">
+                <button type="button" data-action="sync" class="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-xs font-medium transition-all">
                     <span class="flex items-center gap-2 text-stone-600 dark:text-stone-300">
                         <i data-lucide="refresh-cw" class="w-4 h-4 sync-spin-icon"></i>
                         <span class="sync-status-text">已同步</span>
@@ -146,49 +182,32 @@
                     <span class="text-[11px] text-sage-600 dark:text-sage-400 font-semibold">重整</span>
                 </button>
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleTheme()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-xs font-medium text-stone-600 dark:text-stone-300 transition-all">
+                    <button type="button" data-action="toggle-theme" class="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-xs font-medium text-stone-600 dark:text-stone-300 transition-all">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-warmgold-400"></i>
                         <span class="dark:hidden">深色</span>
                         <span class="hidden dark:inline">淺色</span>
                     </button>
-                    <button onclick="openSettingsModal()" class="p-2.5 rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-stone-600 dark:text-stone-300 transition-all" title="連線設定">
+                    <button type="button" data-action="open-settings" class="w-11 h-11 flex items-center justify-center rounded-2xl bg-stone-100/80 dark:bg-stone-800/70 hover:bg-stone-200/70 dark:hover:bg-stone-700/70 text-stone-600 dark:text-stone-300 transition-all" title="連線設定">
                         <i data-lucide="settings" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
         </aside>
 
-        <!-- 主內容容器 -->
-        <main class="flex-1 md:ml-64 pb-24 md:pb-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7">
+        <!-- 主內容容器：底部預留 pb-24 避開手機底部導覽列 -->
+        <main class="flex-1 md:ml-64 pb-24 md:pb-8 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7">
 
-            <!-- 頂部狀態列 (手機版顯示完整工具，桌面版顯示問候語與日期) -->
-            <header class="flex items-center justify-between gap-3 mb-6">
-                <div>
-                    <h2 id="header-greeting" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">早安，歡迎回來</h2>
-                    <p id="header-date" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5 font-medium">載入日期中...</p>
-                </div>
-
-                <!-- 手機版右側快捷按鈕 -->
-                <div class="flex items-center gap-2 md:hidden">
-                    <button onclick="syncData(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/70 dark:border-stone-800 text-xs font-medium shadow-sm active:scale-95 transition-all">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-icon text-sage-600 dark:text-sage-400"></i>
-                        <span class="sync-status-text text-stone-600 dark:text-stone-300">同步</span>
-                    </button>
-                    <button onclick="toggleTheme()" class="p-2 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/70 dark:border-stone-800 text-stone-600 dark:text-stone-300 shadow-sm active:scale-95 transition-all" aria-label="切換主題">
-                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
-                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-warmgold-400"></i>
-                    </button>
-                    <button onclick="openSettingsModal()" class="p-2 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/70 dark:border-stone-800 text-stone-600 dark:text-stone-300 shadow-sm active:scale-95 transition-all" aria-label="設定">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                    </button>
-                </div>
+            <!-- 問候語與日期 -->
+            <header class="mb-5">
+                <h2 id="header-greeting" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">早安，歡迎回來</h2>
+                <p id="header-date" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5 font-medium">載入日期中...</p>
             </header>
 
             <!-- ========================================== -->
             <!-- 分頁 1：首頁 (零財務資訊) -->
             <!-- ========================================== -->
-            <section id="tab-home" class="tab-panel space-y-6 tab-fade">
+            <section id="tab-home" class="tab-panel space-y-5 tab-fade">
 
                 <!-- 上半部：每日任務 (進度條計數 + 一鍵打勾) -->
                 <div class="bg-surface-cardLight dark:bg-surface-cardDark p-5 sm:p-6 rounded-3xl shadow-bento dark:shadow-bento-dark border border-stone-200/60 dark:border-stone-800/80">
@@ -206,17 +225,13 @@
                     </div>
 
                     <!-- 計數進度條任務區 (喝水、運動、自我提升) -->
-                    <div id="home-counter-tasks" class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-4">
-                        <!-- 由 JS 渲染 -->
-                    </div>
+                    <div id="home-counter-tasks" class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-4"></div>
 
                     <!-- 一鍵打勾任務區 -->
-                    <div id="home-check-tasks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <!-- 由 JS 渲染 -->
-                    </div>
+                    <div id="home-check-tasks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
                 </div>
 
-                <!-- 中段 Bento Grid：緊急任務 (7欄) + 靈感推薦字卡 (5欄) -->
+                <!-- 中段：緊急任務 (7欄) + 靈感推薦字卡 (5欄) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
                     <!-- 緊急任務 -->
@@ -232,16 +247,14 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button onclick="toggleShowCompletedUrgent()" id="btn-toggle-completed-urgent" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">顯示已完成</button>
-                                <button onclick="openUrgentModal()" class="p-1.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white transition-all" title="新增緊急任務">
+                                <button type="button" id="btn-toggle-completed-urgent" class="px-3 min-h-[36px] rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">顯示已完成</button>
+                                <button type="button" data-action="open-urgent-modal" class="w-9 h-9 flex items-center justify-center rounded-xl bg-sage-600 hover:bg-sage-700 text-white transition-all" title="新增緊急任務">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <div id="home-urgent-list" class="space-y-2.5 flex-1">
-                            <!-- 由 JS 渲染 -->
-                        </div>
+                        <div id="home-urgent-list" class="space-y-2.5 flex-1"></div>
                     </div>
 
                     <!-- 靈感推薦字卡 -->
@@ -254,18 +267,16 @@
                                     </span>
                                     <h3 class="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-50">現在有空做什麼？</h3>
                                 </div>
-                                <button onclick="shuffleInspiration()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 hover:bg-warmgold-100 dark:hover:bg-stone-700 text-warmgold-700 dark:text-warmgold-300 text-xs font-semibold shadow-sm border border-warmgold-200/60 dark:border-stone-700 active:scale-95 transition-all">
+                                <button type="button" id="btn-shuffle-inspiration" class="flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl bg-white dark:bg-stone-800 hover:bg-warmgold-100 dark:hover:bg-stone-700 text-warmgold-700 dark:text-warmgold-300 text-xs font-semibold shadow-sm border border-warmgold-200/60 dark:border-stone-700 active:scale-95 transition-all">
                                     <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                                     <span>換一張</span>
                                 </button>
                             </div>
 
-                            <div id="home-inspiration-card" class="space-y-3">
-                                <!-- 由 JS 渲染 -->
-                            </div>
+                            <div id="home-inspiration-card" class="space-y-3"></div>
                         </div>
                         <div class="mt-4 pt-3 border-t border-warmgold-200/50 dark:border-stone-700/60 flex justify-end">
-                            <button onclick="switchTab('wishlist')" class="text-xs font-semibold text-warmgold-700 dark:text-warmgold-400 hover:underline flex items-center gap-1">
+                            <button type="button" data-tab="wishlist" class="nav-jump-btn text-xs font-semibold text-warmgold-700 dark:text-warmgold-400 hover:underline flex items-center gap-1 py-1">
                                 <span>管理完整靈感清單</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                             </button>
@@ -273,7 +284,7 @@
                     </div>
                 </div>
 
-                <!-- 下半部 Bento Grid：體態追蹤 (5欄) + 近期飲食 (7欄) -->
+                <!-- 下半部：體態追蹤 (5欄) + 近期飲食 (7欄) -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
                     <!-- 體態追蹤摘要 -->
@@ -286,15 +297,13 @@
                                     </div>
                                     <h3 class="text-base sm:text-lg font-bold text-stone-900 dark:text-stone-50">體重與體態</h3>
                                 </div>
-                                <button onclick="openWeightModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
+                                <button type="button" data-action="open-weight-modal" class="flex items-center gap-1 px-3 min-h-[36px] rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                     <span>記錄體重</span>
                                 </button>
                             </div>
 
-                            <div id="home-weight-summary" class="space-y-4">
-                                <!-- 由 JS 渲染 -->
-                            </div>
+                            <div id="home-weight-summary" class="space-y-4"></div>
                         </div>
                     </div>
 
@@ -312,9 +321,7 @@
                             </div>
                         </div>
 
-                        <div id="home-diet-list" class="space-y-2.5">
-                            <!-- 由 JS 渲染 -->
-                        </div>
+                        <div id="home-diet-list" class="space-y-2.5"></div>
                     </div>
                 </div>
             </section>
@@ -331,14 +338,12 @@
                                 <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50">每日任務設定</h3>
                                 <p class="text-xs text-stone-400 dark:text-stone-500">可調整目標值、步進值或循環上限</p>
                             </div>
-                            <button onclick="openDailyModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
+                            <button type="button" data-action="open-daily-modal" class="flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                                 <span>新增每日任務</span>
                             </button>
                         </div>
-                        <div id="manage-daily-list" class="space-y-2.5">
-                            <!-- 由 JS 渲染 -->
-                        </div>
+                        <div id="manage-daily-list" class="space-y-2.5"></div>
                     </div>
 
                     <!-- 緊急任務管理 -->
@@ -348,14 +353,12 @@
                                 <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50">緊急任務設定</h3>
                                 <p class="text-xs text-stone-400 dark:text-stone-500">管理所有待辦與已完成的一次性任務</p>
                             </div>
-                            <button onclick="openUrgentModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-warmgold-500 hover:bg-warmgold-600 text-white text-xs font-semibold active:scale-95 transition-all">
+                            <button type="button" data-action="open-urgent-modal" class="flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-2xl bg-warmgold-500 hover:bg-warmgold-600 text-white text-xs font-semibold active:scale-95 transition-all">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                                 <span>新增緊急任務</span>
                             </button>
                         </div>
-                        <div id="manage-urgent-list" class="space-y-2.5">
-                            <!-- 由 JS 渲染 -->
-                        </div>
+                        <div id="manage-urgent-list" class="space-y-2.5"></div>
                     </div>
                 </div>
             </section>
@@ -370,7 +373,7 @@
                             <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50">靈感與願望清單</h3>
                             <p class="text-xs text-stone-400 dark:text-stone-500">同步自《靈感與願望清單總表》</p>
                         </div>
-                        <button onclick="openWishlistModal()" class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-warmgold-500 hover:bg-warmgold-600 text-white text-xs font-semibold active:scale-95 transition-all">
+                        <button type="button" data-action="open-wishlist-modal" class="flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-2xl bg-warmgold-500 hover:bg-warmgold-600 text-white text-xs font-semibold active:scale-95 transition-all">
                             <i data-lucide="plus" class="w-4 h-4"></i>
                             <span>新增靈感</span>
                         </button>
@@ -379,24 +382,22 @@
                     <!-- 搜尋與篩選列 -->
                     <div class="flex flex-col sm:flex-row gap-3 mb-5">
                         <div class="relative flex-1">
-                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                            <input type="text" id="wishlist-search" oninput="renderWishlist()" placeholder="搜尋名稱、標籤、地點或備註..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-warmgold-500/40">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"></i>
+                            <input type="text" id="wishlist-search" placeholder="搜尋名稱、標籤、地點或備註..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-warmgold-500/40">
                         </div>
-                        <select id="wishlist-filter-status" onchange="renderWishlist()" class="px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none">
+                        <select id="wishlist-filter-status" class="px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none">
                             <option value="全部">全部狀態</option>
                             <option value="待執行">待執行</option>
                             <option value="進行中">進行中</option>
                             <option value="已完成">已完成</option>
                         </select>
-                        <select id="wishlist-filter-category" onchange="renderWishlist()" class="px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none">
+                        <select id="wishlist-filter-category" class="px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none">
                             <option value="全部">全部分類</option>
                         </select>
                     </div>
 
                     <!-- 清單卡片網格 -->
-                    <div id="wishlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- 由 JS 渲染 -->
-                    </div>
+                    <div id="wishlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
             </section>
 
@@ -406,47 +407,41 @@
             <section id="tab-finance" class="tab-panel hidden space-y-5 tab-fade">
                 <!-- 財務子分頁切換列 -->
                 <div class="inline-flex p-1.5 rounded-2xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/70 dark:border-stone-800 shadow-sm">
-                    <button onclick="switchFinanceTab('expenses')" data-ftab="expenses" class="ftab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all">每日記帳</button>
-                    <button onclick="switchFinanceTab('monthly')" data-ftab="monthly" class="ftab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all">月度收支</button>
-                    <button onclick="switchFinanceTab('assets')" data-ftab="assets" class="ftab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all">資產配置</button>
+                    <button type="button" data-ftab="expenses" class="ftab-btn px-4 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all">每日記帳</button>
+                    <button type="button" data-ftab="monthly" class="ftab-btn px-4 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all">月度收支</button>
+                    <button type="button" data-ftab="assets" class="ftab-btn px-4 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all">資產配置</button>
                 </div>
 
                 <!-- 財務子分頁 4-1：每日記帳 -->
                 <div id="ftab-expenses" class="ftab-panel space-y-5">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <!-- 記帳列表與快速新增 -->
                         <div class="lg:col-span-8 bg-surface-cardLight dark:bg-surface-cardDark p-5 sm:p-6 rounded-3xl shadow-bento dark:shadow-bento-dark border border-stone-200/60 dark:border-stone-800/80">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                                 <div>
                                     <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50">每日記帳明細</h3>
                                     <p class="text-xs text-stone-400 dark:text-stone-500">新增或修改後將直接同步回 Google 試算表</p>
                                 </div>
-                                <button onclick="openExpenseModal()" class="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
+                                <button type="button" data-action="open-expense-modal" class="flex items-center justify-center gap-1.5 px-4 min-h-[42px] rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold active:scale-95 transition-all">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
                                     <span>新增記帳</span>
                                 </button>
                             </div>
 
                             <div class="relative mb-4">
-                                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                                <input type="text" id="expense-search" oninput="renderExpenses()" placeholder="搜尋品項、分類或支付方式..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500/40">
+                                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"></i>
+                                <input type="text" id="expense-search" placeholder="搜尋品項、分類或支付方式..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800/60 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500/40">
                             </div>
 
-                            <div id="finance-expense-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
-                                <!-- 由 JS 渲染 -->
-                            </div>
+                            <div id="finance-expense-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
                         </div>
 
-                        <!-- 分類佔比摘要 -->
                         <div class="lg:col-span-4 bg-surface-cardLight dark:bg-surface-cardDark p-5 sm:p-6 rounded-3xl shadow-bento dark:shadow-bento-dark border border-stone-200/60 dark:border-stone-800/80 flex flex-col">
                             <h3 class="text-base font-bold text-stone-900 dark:text-stone-50 mb-1">支出分類統計</h3>
                             <p id="expense-total-label" class="text-xs text-stone-400 dark:text-stone-500 mb-4">共計 NT$ 0</p>
                             <div class="relative h-52 mb-4">
                                 <canvas id="expenseCategoryChart"></canvas>
                             </div>
-                            <div id="expense-category-breakdown" class="space-y-2 text-xs flex-1">
-                                <!-- 由 JS 渲染 -->
-                            </div>
+                            <div id="expense-category-breakdown" class="space-y-2 text-xs flex-1"></div>
                         </div>
                     </div>
                 </div>
@@ -455,14 +450,12 @@
                 <div id="ftab-monthly" class="ftab-panel hidden space-y-5">
                     <div class="bg-surface-cardLight dark:bg-surface-cardDark p-5 sm:p-6 rounded-3xl shadow-bento dark:shadow-bento-dark border border-stone-200/60 dark:border-stone-800/80">
                         <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50 mb-1">月度收支趨勢</h3>
-                        <p class="text-xs text-stone-400 dark:text-stone-500 mb-4">收入與總支出對比</p>
+                        <p class="text-xs text-stone-400 dark:text-stone-500 mb-4">僅顯示已發生且有紀錄的月份</p>
                         <div class="relative h-64 sm:h-72">
                             <canvas id="monthlyChart"></canvas>
                         </div>
                     </div>
-                    <div id="monthly-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- 由 JS 渲染 -->
-                    </div>
+                    <div id="monthly-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
                 <!-- 財務子分頁 4-3：資產配置 -->
@@ -477,9 +470,7 @@
                         </div>
                         <div class="lg:col-span-7 bg-surface-cardLight dark:bg-surface-cardDark p-5 sm:p-6 rounded-3xl shadow-bento dark:shadow-bento-dark border border-stone-200/60 dark:border-stone-800/80">
                             <h3 class="text-lg font-bold text-stone-900 dark:text-stone-50 mb-4">持股與存款明細</h3>
-                            <div id="assets-list" class="space-y-3">
-                                <!-- 由 JS 渲染 -->
-                            </div>
+                            <div id="assets-list" class="space-y-3"></div>
                         </div>
                     </div>
                 </div>
@@ -487,59 +478,59 @@
         </main>
     </div>
 
-    <!-- 手機版底部固定導覽列 (md 以下顯示) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-surface-cardLight/95 dark:bg-surface-cardDark/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 z-40 pb-safe">
-        <div class="grid grid-cols-4 h-16 max-w-md mx-auto">
-            <button onclick="switchTab('home')" data-tab="home" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
-                <i data-lucide="home" class="w-5 h-5"></i>
-                <span>首頁</span>
+    <!-- 手機版底部固定導覽列 (fixed bottom-0 left-0 right-0 z-50) -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface-cardLight/95 dark:bg-surface-cardDark/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div class="grid grid-cols-4 max-w-md mx-auto">
+            <button type="button" data-tab="home" class="mobile-nav-btn min-h-[56px] w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors">
+                <i data-lucide="home" class="w-5 h-5 pointer-events-none"></i>
+                <span class="pointer-events-none">首頁</span>
             </button>
-            <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
-                <i data-lucide="check-square" class="w-5 h-5"></i>
-                <span>任務</span>
+            <button type="button" data-tab="tasks" class="mobile-nav-btn min-h-[56px] w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors">
+                <i data-lucide="check-square" class="w-5 h-5 pointer-events-none"></i>
+                <span class="pointer-events-none">任務</span>
             </button>
-            <button onclick="switchTab('wishlist')" data-tab="wishlist" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
-                <i data-lucide="sparkles" class="w-5 h-5"></i>
-                <span>靈感</span>
+            <button type="button" data-tab="wishlist" class="mobile-nav-btn min-h-[56px] w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors">
+                <i data-lucide="sparkles" class="w-5 h-5 pointer-events-none"></i>
+                <span class="pointer-events-none">靈感</span>
             </button>
-            <button onclick="switchTab('finance')" data-tab="finance" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors">
-                <i data-lucide="wallet" class="w-5 h-5"></i>
-                <span>財務</span>
+            <button type="button" data-tab="finance" class="mobile-nav-btn min-h-[56px] w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors">
+                <i data-lucide="wallet" class="w-5 h-5 pointer-events-none"></i>
+                <span class="pointer-events-none">財務</span>
             </button>
         </div>
     </nav>
 
     <!-- ========================================== -->
-    <!-- 共用彈窗 (Modals) -->
+    <!-- 共用彈窗 (關閉時一律 hidden pointer-events-none) -->
     <!-- ========================================== -->
 
     <!-- 1. 連線設定 Modal -->
-    <div id="modal-settings" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="modal-settings" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
         <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold">連線與系統設定</h3>
-                <button onclick="closeModal('modal-settings')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-settings" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-stone-500 dark:text-stone-400 mb-1.5">Google Apps Script 網頁應用程式網址</label>
                 <input type="url" id="input-api-url" class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500/40">
             </div>
             <div class="flex items-center justify-between pt-2">
-                <button onclick="clearLocalCache()" class="text-xs font-semibold text-rose-500 hover:underline">清除本機快取</button>
+                <button type="button" id="btn-clear-cache" class="text-xs font-semibold text-rose-500 hover:underline py-2">清除本機快取</button>
                 <div class="flex gap-2">
-                    <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                    <button onclick="saveSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存並同步</button>
+                    <button type="button" data-close-modal="modal-settings" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                    <button type="button" id="btn-save-settings" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存並同步</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- 2. 每日任務 Modal -->
-    <div id="modal-daily" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <form onsubmit="submitDailyTask(event)" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+    <div id="modal-daily" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
+        <form id="form-daily" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 id="modal-daily-title" class="text-lg font-bold">新增每日任務</h3>
-                <button type="button" onclick="closeModal('modal-daily')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-daily" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <input type="hidden" id="daily-row">
             <div class="space-y-3">
@@ -554,7 +545,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-stone-500 mb-1">類型</label>
-                        <select id="daily-type" onchange="toggleDailyCounterFields()" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
+                        <select id="daily-type" class="w-full px-3.5 py-2.5 rounded-2xl text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700">
                             <option value="check">一鍵打勾</option>
                             <option value="counter">進度條計數</option>
                         </select>
@@ -580,18 +571,18 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('modal-daily')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存</button>
+                <button type="button" data-close-modal="modal-daily" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="submit" class="px-5 min-h-[40px] rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存</button>
             </div>
         </form>
     </div>
 
     <!-- 3. 緊急任務 Modal -->
-    <div id="modal-urgent" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <form onsubmit="submitUrgentTask(event)" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+    <div id="modal-urgent" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
+        <form id="form-urgent" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 id="modal-urgent-title" class="text-lg font-bold">新增緊急任務</h3>
-                <button type="button" onclick="closeModal('modal-urgent')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-urgent" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <input type="hidden" id="urgent-row">
             <input type="hidden" id="urgent-done">
@@ -616,18 +607,18 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('modal-urgent')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-warmgold-500 text-white">儲存</button>
+                <button type="button" data-close-modal="modal-urgent" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="submit" class="px-5 min-h-[40px] rounded-xl text-xs font-semibold bg-warmgold-500 text-white">儲存</button>
             </div>
         </form>
     </div>
 
     <!-- 4. 記錄體重 Modal -->
-    <div id="modal-weight" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <form onsubmit="submitWeight(event)" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+    <div id="modal-weight" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
+        <form id="form-weight" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-bold">新增體重與體態紀錄</h3>
-                <button type="button" onclick="closeModal('modal-weight')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-weight" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <div class="space-y-3">
                 <div>
@@ -650,18 +641,18 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('modal-weight')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存紀錄</button>
+                <button type="button" data-close-modal="modal-weight" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="submit" class="px-5 min-h-[40px] rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存紀錄</button>
             </div>
         </form>
     </div>
 
     <!-- 5. 靈感清單 Modal -->
-    <div id="modal-wishlist" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <form onsubmit="submitWishlist(event)" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 max-h-[90vh] overflow-y-auto">
+    <div id="modal-wishlist" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
+        <form id="form-wishlist" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-lg rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 id="modal-wishlist-title" class="text-lg font-bold">新增靈感項目</h3>
-                <button type="button" onclick="closeModal('modal-wishlist')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-wishlist" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <input type="hidden" id="wish-row">
             <div class="space-y-3">
@@ -709,18 +700,18 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('modal-wishlist')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-warmgold-500 text-white">儲存</button>
+                <button type="button" data-close-modal="modal-wishlist" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="submit" class="px-5 min-h-[40px] rounded-xl text-xs font-semibold bg-warmgold-500 text-white">儲存</button>
             </div>
         </form>
     </div>
 
     <!-- 6. 記帳 Modal -->
-    <div id="modal-expense" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <form onsubmit="submitExpense(event)" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
+    <div id="modal-expense" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
+        <form id="form-expense" class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-md rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 id="modal-expense-title" class="text-lg font-bold">新增記帳</h3>
-                <button type="button" onclick="closeModal('modal-expense')" class="p-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" data-close-modal="modal-expense" class="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <input type="hidden" id="exp-row">
             <div class="space-y-3">
@@ -767,14 +758,14 @@
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button type="button" onclick="closeModal('modal-expense')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存</button>
+                <button type="button" data-close-modal="modal-expense" class="px-4 min-h-[40px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="submit" class="px-5 min-h-[40px] rounded-xl text-xs font-semibold bg-sage-600 text-white">儲存</button>
             </div>
         </form>
     </div>
 
-    <!-- 7. 自訂刪除確認 Modal (取代 confirm) -->
-    <div id="modal-confirm" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <!-- 7. 自訂刪除確認 Modal -->
+    <div id="modal-confirm" class="modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] hidden pointer-events-none items-center justify-center p-4">
         <div class="bg-surface-cardLight dark:bg-surface-cardDark w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-stone-200 dark:border-stone-800 space-y-4 text-center">
             <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
                 <i data-lucide="trash-2" class="w-6 h-6"></i>
@@ -784,23 +775,24 @@
                 <p id="confirm-message" class="text-xs text-stone-500 dark:text-stone-400 mt-1">刪除後將會同步從 Google 試算表移除。</p>
             </div>
             <div class="flex gap-2 pt-1">
-                <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
-                <button id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">確認刪除</button>
+                <button type="button" data-close-modal="modal-confirm" class="flex-1 min-h-[42px] rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800">取消</button>
+                <button type="button" id="confirm-yes-btn" class="flex-1 min-h-[42px] rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">確認刪除</button>
             </div>
         </div>
     </div>
 
     <!-- Toast 訊息容器 -->
-    <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none"></div>
 
     <script>
         // ==========================================
-        // 1. PWA Manifest 動態注入 & 基本設定
+        // 1. 常數與 PWA Manifest 初始化
         // ==========================================
         const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwgPN6xmhhfO9rWEt25rFIzlzunGETXrdHPIHhT4qdOfE0SeXYEbjOAxHGpwyYwKse8Cw/exec';
         const CACHE_KEY = 'dashboard_cache_v1';
         const API_URL_KEY = 'dashboard_api_url';
         const THEME_KEY = 'dashboard_theme';
+        const WEIGHT_GOAL_KG = 75;
 
         (function initPWA() {
             const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="120" fill="#557d5d"/><rect x="112" y="112" width="128" height="128" rx="28" fill="#ffffff"/><rect x="272" y="112" width="128" height="128" rx="28" fill="#fde68a"/><rect x="112" y="272" width="128" height="128" rx="28" fill="#e3ebe4"/><rect x="272" y="272" width="128" height="128" rx="28" fill="#ffffff"/></svg>`;
@@ -833,7 +825,21 @@
             wishlist: [],
             wishlistError: ''
         };
-// ... existing code ... -->
+
+        let currentTab = 'home';
+        let currentFinanceTab = 'expenses';
+        let showCompletedUrgent = false;
+        let currentInspiration = null;
+        let pendingConfirmCallback = null;
+        const charts = { expenseCat: null, monthly: null, assets: null };
+
+        // ==========================================
+        // 3. 工具函式
+        // ==========================================
+        function getApiUrl() {
+            return localStorage.getItem(API_URL_KEY) || DEFAULT_API_URL;
+        }
+
         function getLocalToday() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -854,14 +860,80 @@
         function getFilteredMonthly() {
             const currentYM = getCurrentYearMonth();
             return (state.monthly || []).filter(m => {
-                const hasData = (Number(m.income) || 0) > 0 || (Number(m.expense) || 0) > 0;
-                if (!hasData) return false;
+                const inc = Number(m.income) || 0;
+                const exp = Number(m.expense) || 0;
+                if (inc === 0 && exp === 0) return false;
                 const ym = normalizeYearMonth(m.month);
                 if (ym && ym > currentYM) return false;
                 return true;
             });
         }
-// ... existing code ... -->
+
+        function formatNT(val) {
+            const num = Number(val) || 0;
+            return 'NT$ ' + Math.round(num).toLocaleString('zh-TW');
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast-enter px-5 py-2.5 rounded-2xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2 whitespace-nowrap';
+            el.innerHTML = `<span class="w-2 h-2 rounded-full bg-sage-400 dark:bg-sage-600"></span><span>${escapeHTML(msg)}</span>`;
+            container.innerHTML = '';
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 2200);
+        }
+
+        function setSyncUI(status) {
+            document.querySelectorAll('.sync-status-text').forEach(el => {
+                el.textContent = status === 'syncing' ? '同步中...' : status === 'error' ? '離線快取' : '已同步';
+            });
+            document.querySelectorAll('.sync-spin-icon').forEach(el => {
+                el.classList.toggle('animate-spin', status === 'syncing');
+            });
+        }
+
+        // ==========================================
+        // 4. 資料快取與 Apps Script API 通訊
+        // ==========================================
+        function loadFromCache() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                if (raw) {
+                    const cached = JSON.parse(raw);
+                    state = { ...state, ...cached };
+                    return true;
+                }
+            } catch (e) {
+                console.warn('讀取快取失敗:', e);
+            }
+            return false;
+        }
+
+        function saveToCache() {
+            try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('儲存快取失敗:', e);
+            }
+        }
+
+        async function syncData(showFeedback = false) {
+            setSyncUI('syncing');
+            try {
+                const res = await fetch(getApiUrl(), { method: 'GET', cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
                 if (data && data.ok) {
                     state = {
                         today: data.today || getLocalToday(),
@@ -876,8 +948,293 @@
                         wishlistError: data.wishlistError || ''
                     };
                     saveToCache();
-// ... existing code ... -->
-        // 首頁靈感推薦字卡
+                    renderAll();
+                    setSyncUI('done');
+                    if (showFeedback) showToast('已與 Google 試算表完成同步');
+                } else {
+                    throw new Error(data?.error || '資料格式錯誤');
+                }
+            } catch (err) {
+                console.error('同步失敗:', err);
+                setSyncUI('error');
+                if (showFeedback) showToast('同步失敗，目前顯示本機快取');
+            }
+        }
+
+        async function postAction(payload, successMsg) {
+            setSyncUI('syncing');
+            try {
+                const res = await fetch(getApiUrl(), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!data || !data.ok) throw new Error(data?.error || '寫入失敗');
+                if (successMsg) showToast(successMsg);
+                await syncData(false);
+            } catch (err) {
+                console.error('寫入失敗:', err);
+                setSyncUI('error');
+                showToast('雲端寫入失敗，請稍後重試');
+            }
+        }
+
+        // ==========================================
+        // 5. 分頁切換、主題與 Modal 控制
+        // ==========================================
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            // 桌面側邊欄樣式
+            document.querySelectorAll('#desktop-nav .nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `nav-btn w-full min-h-[48px] flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
+                    active
+                        ? 'bg-sage-600 text-white shadow-sm'
+                        : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800/70'
+                }`;
+            });
+
+            // 手機底部導覽列樣式
+            document.querySelectorAll('#mobile-nav .mobile-nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `mobile-nav-btn min-h-[56px] w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors ${
+                    active
+                        ? 'text-sage-600 dark:text-sage-400'
+                        : 'text-stone-400 dark:text-stone-500'
+                }`;
+            });
+
+            if (tab === 'finance') {
+                setTimeout(renderFinanceCharts, 60);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchFinanceTab(ftab) {
+            currentFinanceTab = ftab;
+            document.querySelectorAll('.ftab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`ftab-${ftab}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.ftab-btn').forEach(btn => {
+                const active = btn.dataset.ftab === ftab;
+                btn.className = `ftab-btn px-4 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                    active
+                        ? 'bg-sage-600 text-white shadow-sm'
+                        : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
+                }`;
+            });
+
+            setTimeout(renderFinanceCharts, 60);
+        }
+
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('meta-theme-color').setAttribute('content', isDark ? '#121413' : '#F7F7F4');
+            if (currentTab === 'finance') renderFinanceCharts();
+        }
+
+        function toggleTheme() {
+            const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden', 'pointer-events-none');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden', 'pointer-events-none');
+            el.classList.remove('flex');
+        }
+
+        function askConfirm(message, onConfirm) {
+            document.getElementById('confirm-message').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            openModal('modal-confirm');
+        }
+
+        function updateHeaderDate() {
+            const now = new Date();
+            const h = now.getHours();
+            let greeting = '晚安，辛苦了一天';
+            if (h >= 5 && h < 12) greeting = '早安，開啟美好的一天';
+            else if (h >= 12 && h < 18) greeting = '午安，保持專注與節奏';
+            document.getElementById('header-greeting').textContent = greeting;
+            document.getElementById('header-date').textContent = now.toLocaleDateString('zh-TW', {
+                year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+            });
+        }
+
+        // ==========================================
+        // 6. 首頁渲染 (每日任務、緊急任務、靈感、體態、飲食)
+        // ==========================================
+        function renderHome() {
+            // 1. 每日任務
+            const daily = state.dailyTasks || [];
+            const doneCount = daily.filter(t => t.progress >= t.target).length;
+            document.getElementById('home-daily-badge').textContent = `${doneCount} / ${daily.length}`;
+
+            const counters = daily.filter(t => t.type === 'counter');
+            const checks = daily.filter(t => t.type !== 'counter');
+
+            const counterBox = document.getElementById('home-counter-tasks');
+            counterBox.innerHTML = counters.map(t => {
+                const step = Number(t.step) || 1;
+                const target = Number(t.target) || 1;
+                const progress = Number(t.progress) || 0;
+                const cycleMax = Number(t.cycleMax) || 0;
+                const isDone = progress >= target;
+                const currentUnits = Math.floor(progress / step);
+                const totalUnits = Math.ceil(target / step);
+
+                let barPct = 0;
+                if (cycleMax > 0) {
+                    const mod = progress % cycleMax;
+                    barPct = Math.round((mod / cycleMax) * 100);
+                } else {
+                    barPct = Math.min(100, Math.round((progress / target) * 100));
+                }
+
+                return `
+                    <div class="p-4 rounded-2xl border transition-all ${isDone ? 'bg-sage-50/90 dark:bg-sage-900/25 border-sage-400 dark:border-sage-700' : 'bg-stone-50/80 dark:bg-stone-800/40 border-stone-200/70 dark:border-stone-700/60'}">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm font-bold truncate">${escapeHTML(t.title)}</span>
+                                    ${isDone ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-sage-600 text-white">達標</span>` : ''}
+                                </div>
+                                <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+                                    <strong class="text-stone-800 dark:text-stone-200">${currentUnits}/${totalUnits}</strong>
+                                    <span> (${progress.toLocaleString()} / ${target.toLocaleString()} ${escapeHTML(t.unit)})</span>
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" data-counter-op="dec" data-row="${t.row}" class="w-9 h-9 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 font-bold text-base flex items-center justify-center active:scale-95 transition-all" aria-label="減少">-</button>
+                                <button type="button" data-counter-op="inc" data-row="${t.row}" class="px-3 h-9 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-xs flex items-center justify-center active:scale-95 transition-all">+${step}</button>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 bg-stone-200/80 dark:bg-stone-700 rounded-full overflow-hidden">
+                            <div class="h-full ${isDone ? 'bg-emerald-500' : 'bg-sage-500'} rounded-full transition-all duration-300" style="width: ${barPct}%"></div>
+                        </div>
+                        ${cycleMax > 0 ? `<p class="text-[10px] text-stone-400 dark:text-stone-500 mt-1.5 text-right">每滿 ${cycleMax.toLocaleString()} ${escapeHTML(t.unit)} 進度條自動清空</p>` : ''}
+                    </div>
+                `;
+            }).join('') || `<p class="col-span-full text-xs text-stone-400">尚無計數型任務</p>`;
+
+            const checkBox = document.getElementById('home-check-tasks');
+            checkBox.innerHTML = checks.map(t => {
+                const isDone = (Number(t.progress) || 0) >= (Number(t.target) || 1);
+                return `
+                    <button type="button" data-check-daily-row="${t.row}" class="min-h-[54px] text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2.5 active:scale-[0.98] ${
+                        isDone
+                            ? 'bg-sage-50 dark:bg-sage-900/30 border-sage-400 dark:border-sage-600'
+                            : 'bg-stone-50/80 dark:bg-stone-800/40 border-stone-200/60 dark:border-stone-700/50'
+                    }">
+                        <div class="min-w-0 pointer-events-none">
+                            <span class="text-[10px] font-semibold text-stone-400 dark:text-stone-500 block">${escapeHTML(t.category || '日常')}</span>
+                            <span class="text-sm font-bold truncate block ${isDone ? 'text-sage-800 dark:text-sage-200 line-through opacity-80' : 'text-stone-800 dark:text-stone-100'}">${escapeHTML(t.title)}</span>
+                        </div>
+                        <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 pointer-events-none ${isDone ? 'bg-sage-600 text-white' : 'border-2 border-stone-300 dark:border-stone-600'}">
+                            ${isDone ? `<i data-lucide="check" class="w-3.5 h-3.5"></i>` : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            // 2. 緊急任務
+            const urgentAll = state.urgentTasks || [];
+            const urgentVisible = showCompletedUrgent ? urgentAll : urgentAll.filter(u => !u.done);
+            const urgentBox = document.getElementById('home-urgent-list');
+            urgentBox.innerHTML = urgentVisible.map(u => {
+                const pColor = u.priority === '高'
+                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                    : u.priority === '中'
+                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                        : 'bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-300';
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                        <button type="button" data-toggle-urgent-row="${u.row}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                            <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 pointer-events-none ${u.done ? 'bg-sage-600 text-white' : 'border-2 border-stone-300 dark:border-stone-600'}">
+                                ${u.done ? `<i data-lucide="check" class="w-3.5 h-3.5"></i>` : ''}
+                            </span>
+                            <div class="min-w-0 pointer-events-none">
+                                <p class="text-sm font-semibold truncate ${u.done ? 'line-through text-stone-400' : 'text-stone-800 dark:text-stone-100'}">${escapeHTML(u.title)}</p>
+                                ${u.dueDate ? `<p class="text-[11px] text-stone-400">截止：${escapeHTML(u.dueDate)}</p>` : ''}
+                            </div>
+                        </button>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${pColor}">${escapeHTML(u.priority || '高')}</span>
+                    </div>
+                `;
+            }).join('') || `<div class="text-center py-8 text-xs text-stone-400">目前沒有待處理的緊急任務 🎉</div>`;
+
+            // 3. 靈感推薦字卡
+            renderInspirationCard();
+
+            // 4. 體態追蹤摘要
+            const weights = state.weights || [];
+            const latestW = weights.length > 0 ? weights[weights.length - 1] : null;
+            const wBox = document.getElementById('home-weight-summary');
+            if (latestW) {
+                const startRef = Math.max(88, ...weights.map(w => Number(w.weight) || 0));
+                const diffToGoal = (latestW.weight - WEIGHT_GOAL_KG).toFixed(2);
+                const pct = Math.max(0, Math.min(100, Math.round(((startRef - latestW.weight) / (startRef - WEIGHT_GOAL_KG)) * 100)));
+                wBox.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50">
+                            <span class="text-xs text-stone-400 block">最新體重</span>
+                            <span class="text-2xl font-bold text-stone-900 dark:text-stone-50">${latestW.weight} <small class="text-xs font-medium text-stone-400">kg</small></span>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/50">
+                            <span class="text-xs text-stone-400 block">體脂率</span>
+                            <span class="text-2xl font-bold text-stone-900 dark:text-stone-50">${latestW.bodyFat || '--'} <small class="text-xs font-medium text-stone-400">%</small></span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-stone-500">距離目標 ${WEIGHT_GOAL_KG} kg</span>
+                            <span class="font-bold text-sage-600 dark:text-sage-400">${diffToGoal > 0 ? `還差 ${diffToGoal} kg` : '已達標！'}</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-stone-200/70 dark:bg-stone-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-[11px] text-stone-400 mt-2">量測日期：${escapeHTML(latestW.date)} ${latestW.note ? '• ' + escapeHTML(latestW.note) : ''}</p>
+                    </div>
+                `;
+            } else {
+                wBox.innerHTML = `<p class="text-xs text-stone-400 py-6 text-center">尚無體重紀錄，點擊右上角新增</p>`;
+            }
+
+            // 5. 近期飲食摘要 (最新 5 筆)
+            const diets = (state.diets || []).slice(0, 5);
+            const dietBox = document.getElementById('home-diet-list');
+            dietBox.innerHTML = diets.map(d => `
+                <div class="p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">${escapeHTML(d.meal || '餐點')}</span>
+                            <span class="text-xs text-stone-400">${escapeHTML(d.date)}</span>
+                        </div>
+                        ${d.evaluation ? `<span class="text-[11px] font-semibold text-sage-600 dark:text-sage-400 truncate max-w-[140px]">${escapeHTML(d.evaluation)}</span>` : ''}
+                    </div>
+                    <p class="text-sm font-medium text-stone-800 dark:text-stone-100">${escapeHTML(d.content)}</p>
+                    ${d.advice ? `<p class="text-xs text-stone-500 dark:text-stone-400 mt-1">💡 ${escapeHTML(d.advice)}</p>` : ''}
+                </div>
+            `).join('') || `<p class="text-xs text-stone-400 py-6 text-center">尚無飲食紀錄</p>`;
+        }
+
         function getInspirationPool() {
             const activePool = (state.wishlist || []).filter(w => w.status === '待執行' || w.status === '進行中');
             return activePool.length > 0 ? activePool : (state.wishlist || []);
@@ -902,29 +1259,24 @@
         function renderInspirationCard() {
             const box = document.getElementById('home-inspiration-card');
             const pool = getInspirationPool();
-
             if (!currentInspiration || !pool.some(w => w.row === currentInspiration.row)) {
                 currentInspiration = pool.length > 0 ? pool[0] : null;
             }
-
             if (!currentInspiration) {
                 if (state.wishlistError) {
                     box.innerHTML = `
                         <div class="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 space-y-1.5">
                             <p class="text-xs font-bold text-amber-800 dark:text-amber-300">尚未成功讀取《靈感與願望清單總表》</p>
-                            <p class="text-[11px] text-amber-700/90 dark:text-amber-400/90 leading-relaxed">請確認 Apps Script 中的試算表網址是否正確，或重新部署授權。</p>
-                            <p class="text-[10px] text-stone-400 font-mono truncate">${escapeHTML(state.wishlistError)}</p>
-                        </div>
-                    `;
+                            <p class="text-[11px] text-amber-700/90 dark:text-amber-400/90">請確認 Apps Script 第 2 行的試算表網址與權限設定。</p>
+                        </div>`;
                 } else {
-                    box.innerHTML = `<p class="text-sm text-stone-500 py-4">目前靈感清單尚無項目，點擊下方去新增幾個吧！</p>`;
+                    box.innerHTML = `<p class="text-sm text-stone-500 py-4">目前靈感清單尚無項目，去新增幾個吧！</p>`;
                 }
                 return;
             }
-
             const w = currentInspiration;
             box.innerHTML = `
-                <div class="p-4 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-warmgold-200/50 dark:border-stone-700/60 space-y-2.5">
+                <div class="p-4 rounded-2xl bg-white/80 dark:bg-stone-900/60 border border-warmgold-200/50 dark:border-stone-700/60 space-y-2">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-warmgold-100 dark:bg-warmgold-600/20 text-warmgold-700 dark:text-warmgold-300">${escapeHTML(w.category || '靈感')}</span>
                         ${w.duration ? `<span class="px-2 py-0.5 rounded-lg text-[11px] bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">⏱ ${escapeHTML(w.duration)}</span>` : ''}
@@ -937,28 +1289,135 @@
                 </div>
             `;
         }
-// ... existing code ... -->
+
+        // ==========================================
+        // 7. 任務管理、靈感清單、財務專區渲染
+        // ==========================================
+        function renderTasksManage() {
+            const dBox = document.getElementById('manage-daily-list');
+            dBox.innerHTML = (state.dailyTasks || []).map(t => `
+                <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate">${escapeHTML(t.title)}</p>
+                        <p class="text-xs text-stone-400">${escapeHTML(t.category)} • ${t.type === 'counter' ? `進度條 (+${t.step} / 目標 ${t.target}${t.unit})` : '一鍵打勾'}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-edit-daily="${t.row}" class="w-9 h-9 flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-200/70 dark:hover:bg-stone-700"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
+                        <button type="button" data-del-daily="${t.row}" class="w-9 h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無每日任務</p>`;
+
+            const uBox = document.getElementById('manage-urgent-list');
+            uBox.innerHTML = (state.urgentTasks || []).map(u => `
+                <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate ${u.done ? 'line-through text-stone-400' : ''}">${escapeHTML(u.title)}</p>
+                        <p class="text-xs text-stone-400">優先度：${escapeHTML(u.priority)} ${u.dueDate ? '• 截止 ' + escapeHTML(u.dueDate) : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-edit-urgent="${u.row}" class="w-9 h-9 flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-200/70 dark:hover:bg-stone-700"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
+                        <button type="button" data-del-urgent="${u.row}" class="w-9 h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無緊急任務</p>`;
+        }
+
+        function renderWishlist() {
+            const items = state.wishlist || [];
+            const catSelect = document.getElementById('wishlist-filter-category');
+            const prevCat = catSelect.value;
+            const cats = ['全部', ...new Set(items.map(i => i.category).filter(Boolean))];
+            catSelect.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c === '全部' ? '全部分類' : c)}</option>`).join('');
+            if (cats.includes(prevCat)) catSelect.value = prevCat;
+
+            const q = (document.getElementById('wishlist-search').value || '').toLowerCase().trim();
+            const st = document.getElementById('wishlist-filter-status').value;
+            const ct = catSelect.value;
+
+            const filtered = items.filter(w => {
+                if (st !== '全部' && w.status !== st) return false;
+                if (ct !== '全部' && w.category !== ct) return false;
+                if (q) {
+                    const hay = `${w.title} ${w.tags} ${w.location} ${w.note} ${w.category}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
             const grid = document.getElementById('wishlist-grid');
             if (filtered.length === 0) {
-                if (state.wishlistError && state.wishlist.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-full p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/60 text-center space-y-1.5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">無法讀取《靈感與願望清單總表》</p>
-                            <p class="text-xs text-amber-700/90 dark:text-amber-400/90">請檢查 Apps Script 第 2 行的試算表網址是否正確，並確認已完成「管理部署作業 ＞ 建立新版本」授權。</p>
-                            <p class="text-[11px] text-stone-400 font-mono">${escapeHTML(state.wishlistError)}</p>
-                        </div>
-                    `;
-                } else {
-                    grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-stone-400">找不到符合條件的靈感項目</div>`;
-                }
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-stone-400">找不到符合條件的靈感項目</div>`;
                 return;
             }
-// ... existing code ... -->
+
+            grid.innerHTML = filtered.map(w => `
+                <div class="p-4 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/60 dark:border-stone-700/50 flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-warmgold-100 dark:bg-warmgold-600/20 text-warmgold-700 dark:text-warmgold-300">${escapeHTML(w.category || '靈感')}</span>
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-stone-200/70 dark:bg-stone-700 text-stone-600 dark:text-stone-300">${escapeHTML(w.status)}</span>
+                        </div>
+                        <h4 class="text-sm font-bold text-stone-900 dark:text-stone-50">${escapeHTML(w.title)}</h4>
+                        ${w.location ? `<p class="text-xs text-stone-500">📍 ${escapeHTML(w.location)}</p>` : ''}
+                        ${w.tags ? `<p class="text-xs text-sage-600 dark:text-sage-400"># ${escapeHTML(w.tags)}</p>` : ''}
+                        ${w.note ? `<p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHTML(w.note)}</p>` : ''}
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-stone-200/60 dark:border-stone-700/50">
+                        <span class="text-[11px] text-stone-400">${escapeHTML(w.duration || '')}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-edit-wish="${w.row}" class="w-8 h-8 flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-200/70 dark:hover:bg-stone-700"><i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+                            <button type="button" data-del-wish="${w.row}" class="w-8 h-8 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderExpenses() {
+            const q = (document.getElementById('expense-search').value || '').toLowerCase().trim();
+            const list = (state.expenses || []).filter(e => {
+                if (!q) return true;
+                return `${e.item} ${e.category} ${e.payment} ${e.note} ${e.date}`.toLowerCase().includes(q);
+            });
+
+            const total = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            document.getElementById('expense-total-label').textContent = `篩選總計 ${formatNT(total)}（${list.length} 筆）`;
+
+            const box = document.getElementById('finance-expense-list');
+            box.innerHTML = list.map(e => `
+                <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sage-100 dark:bg-sage-900/50 text-sage-700 dark:text-sage-300 shrink-0">${escapeHTML(e.category)}</span>
+                            <p class="text-sm font-bold truncate">${escapeHTML(e.item)}</p>
+                        </div>
+                        <p class="text-[11px] text-stone-400 mt-0.5">${escapeHTML(e.date)} • ${escapeHTML(e.payment || '現金')} ${e.note ? '• ' + escapeHTML(e.note) : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-sm font-bold text-stone-900 dark:text-stone-100 mr-1">${formatNT(e.amount)}</span>
+                        <button type="button" data-edit-exp="${e.row}" class="w-8 h-8 flex items-center justify-center rounded-xl text-stone-500 hover:bg-stone-200/70 dark:hover:bg-stone-700"><i data-lucide="pencil" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+                        <button type="button" data-del-exp="${e.row}" class="w-8 h-8 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30"><i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<p class="text-xs text-stone-400 text-center py-8">找不到記帳紀錄</p>`;
+
+            // 分類統計摘要
+            const byCat = {};
+            list.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0); });
+            const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+            const palette = ['#557D5D', '#D99B26', '#64748B', '#C27D63', '#3B82F6', '#10B981', '#8B5CF6'];
+            document.getElementById('expense-category-breakdown').innerHTML = entries.map(([cat, amt], i) => `
+                <div class="flex items-center justify-between py-1">
+                    <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${palette[i % palette.length]}"></span>${escapeHTML(cat)}</span>
+                    <span class="font-bold">${formatNT(amt)}</span>
+                </div>
+            `).join('');
+        }
+
         function renderMonthlyAndAssets() {
-            // 月度卡片（僅顯示當月以前且有收支紀錄的月份）
             const activeMonthly = getFilteredMonthly();
-            const mBox = document.getElementById('monthly-cards');
-            mBox.innerHTML = [...activeMonthly].reverse().map(m => `
+            document.getElementById('monthly-cards').innerHTML = [...activeMonthly].reverse().map(m => `
                 <div class="p-5 rounded-3xl bg-surface-cardLight dark:bg-surface-cardDark border border-stone-200/60 dark:border-stone-800 shadow-bento dark:shadow-bento-dark space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-base">${escapeHTML(m.month)}</span>
@@ -974,8 +1433,45 @@
                     </div>
                 </div>
             `).join('') || `<div class="col-span-full text-center py-8 text-xs text-stone-400">目前尚無已發生的月度收支資料</div>`;
-// ... existing code ... -->
-            // 2. 月度收支長條圖（僅顯示當月以前且有收支紀錄的月份）
+
+            const assets = state.assets || [];
+            const totalMV = assets.reduce((s, a) => s + (Number(a.marketValue) || 0), 0);
+            document.getElementById('assets-total-label').textContent = `總市值 ${formatNT(totalMV)}`;
+            document.getElementById('assets-list').innerHTML = assets.map(a => `
+                <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-stone-50/80 dark:bg-stone-800/40 border border-stone-200/50 dark:border-stone-700/50">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate">${escapeHTML(a.name || a.type)}</p>
+                        <p class="text-xs text-stone-400">${escapeHTML(a.type)} ${a.qty ? '• ' + escapeHTML(a.qty) : ''} ${a.ratio ? '• 佔比 ' + escapeHTML(a.ratio) : ''}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-bold">${formatNT(a.marketValue)}</p>
+                        ${a.pnl ? `<p class="text-xs font-semibold ${a.pnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${a.pnl >= 0 ? '+' : ''}${formatNT(a.pnl)}</p>` : ''}
+                    </div>
+                </div>
+            `).join('') || `<p class="text-xs text-stone-400 text-center py-6">尚無資產資料</p>`;
+        }
+
+        function renderFinanceCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#A8A29E' : '#78716C';
+            const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+            const palette = ['#557D5D', '#D99B26', '#64748B', '#C27D63', '#3B82F6', '#10B981', '#8B5CF6'];
+
+            if (currentFinanceTab === 'expenses') {
+                const byCat = {};
+                (state.expenses || []).forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0); });
+                const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+                if (charts.expenseCat) charts.expenseCat.destroy();
+                charts.expenseCat = new Chart(document.getElementById('expenseCategoryChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: entries.map(e => e[0]),
+                        datasets: [{ data: entries.map(e => e[1]), backgroundColor: palette, borderWidth: 2, borderColor: isDark ? '#1B1E1C' : '#FFFFFF' }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
+                });
+            }
+
             if (currentFinanceTab === 'monthly') {
                 const activeMonthly = getFilteredMonthly();
                 if (charts.monthly) charts.monthly.destroy();
@@ -989,4 +1485,370 @@
                         ]
                     },
                     options: {
-// ... existing code ... -->
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: textColor } } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor } },
+                            y: { grid: { color: gridColor }, ticks: { color: textColor } }
+                        }
+                    }
+                });
+            }
+
+            if (currentFinanceTab === 'assets') {
+                const assets = (state.assets || []).filter(a => Number(a.marketValue) > 0);
+                if (charts.assets) charts.assets.destroy();
+                charts.assets = new Chart(document.getElementById('assetsChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: assets.map(a => a.name || a.type),
+                        datasets: [{ data: assets.map(a => a.marketValue), backgroundColor: palette, borderWidth: 2, borderColor: isDark ? '#1B1E1C' : '#FFFFFF' }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10 } } } }
+                });
+            }
+        }
+
+        function renderAll() {
+            renderHome();
+            renderTasksManage();
+            renderWishlist();
+            renderExpenses();
+            renderMonthlyAndAssets();
+            if (currentTab === 'finance') renderFinanceCharts();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. 表單與互動邏輯 (全部透過事件監聽與委派)
+        // ==========================================
+        function openDailyModal(row = null) {
+            const task = row ? state.dailyTasks.find(t => t.row === row) : null;
+            document.getElementById('modal-daily-title').textContent = task ? '編輯每日任務' : '新增每日任務';
+            document.getElementById('daily-row').value = task ? task.row : '';
+            document.getElementById('daily-title').value = task ? task.title : '';
+            document.getElementById('daily-category').value = task ? task.category : '健康';
+            document.getElementById('daily-type').value = task ? task.type : 'check';
+            document.getElementById('daily-step').value = task ? task.step : 5;
+            document.getElementById('daily-target').value = task ? task.target : 30;
+            document.getElementById('daily-cycle').value = task ? task.cycleMax : 0;
+            document.getElementById('daily-unit').value = task ? task.unit : '分鐘';
+            toggleDailyCounterFields();
+            openModal('modal-daily');
+        }
+
+        function toggleDailyCounterFields() {
+            const isCounter = document.getElementById('daily-type').value === 'counter';
+            const box = document.getElementById('daily-counter-fields');
+            box.classList.toggle('hidden', !isCounter);
+            box.classList.toggle('grid', isCounter);
+        }
+
+        function openUrgentModal(row = null) {
+            const u = row ? state.urgentTasks.find(t => t.row === row) : null;
+            document.getElementById('modal-urgent-title').textContent = u ? '編輯緊急任務' : '新增緊急任務';
+            document.getElementById('urgent-row').value = u ? u.row : '';
+            document.getElementById('urgent-done').value = u ? (u.done ? '1' : '0') : '0';
+            document.getElementById('urgent-title').value = u ? u.title : '';
+            document.getElementById('urgent-due').value = u ? u.dueDate : '';
+            document.getElementById('urgent-priority').value = u ? u.priority : '高';
+            openModal('modal-urgent');
+        }
+
+        function openWeightModal() {
+            document.getElementById('weight-date').value = getLocalToday();
+            document.getElementById('weight-val').value = '';
+            document.getElementById('weight-fat').value = '';
+            document.getElementById('weight-note').value = '';
+            openModal('modal-weight');
+        }
+
+        function openWishlistModal(row = null) {
+            const w = row ? state.wishlist.find(i => i.row === row) : null;
+            document.getElementById('modal-wishlist-title').textContent = w ? '編輯靈感項目' : '新增靈感項目';
+            document.getElementById('wish-row').value = w ? w.row : '';
+            document.getElementById('wish-title').value = w ? w.title : '';
+            document.getElementById('wish-category').value = w ? w.category : '美食與清單';
+            document.getElementById('wish-status').value = w ? w.status : '待執行';
+            document.getElementById('wish-duration').value = w ? w.duration : '1-2小時';
+            document.getElementById('wish-energy').value = w ? w.energy : '中耗能-微出門或動腦';
+            document.getElementById('wish-tags').value = w ? w.tags : '';
+            document.getElementById('wish-location').value = w ? w.location : '';
+            document.getElementById('wish-note').value = w ? w.note : '';
+            openModal('modal-wishlist');
+        }
+
+        function openExpenseModal(row = null) {
+            const e = row ? state.expenses.find(i => i.row === row) : null;
+            document.getElementById('modal-expense-title').textContent = e ? '編輯記帳' : '新增記帳';
+            document.getElementById('exp-row').value = e ? e.row : '';
+            document.getElementById('exp-date').value = e ? e.date : getLocalToday();
+            document.getElementById('exp-amount').value = e ? e.amount : '';
+            document.getElementById('exp-item').value = e ? e.item : '';
+            document.getElementById('exp-category').value = e ? e.category : '餐飲';
+            document.getElementById('exp-payment').value = e ? e.payment : '信用卡';
+            document.getElementById('exp-note').value = e ? e.note : '';
+            openModal('modal-expense');
+        }
+
+        // ==========================================
+        // 9. 初始化所有事件監聽器
+        // ==========================================
+        function bindAllEvents() {
+            // 主分頁切換 (桌面側邊欄 + 手機底部導覽 + 頁面內跳轉鈕)
+            document.querySelectorAll('[data-tab]').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // 財務子分頁切換
+            document.querySelectorAll('[data-ftab]').forEach(btn => {
+                btn.addEventListener('click', () => switchFinanceTab(btn.dataset.ftab));
+            });
+
+            // 通用工具按鈕 (同步、切換主題、開啟設定與各類新增彈窗)
+            document.querySelectorAll('[data-action]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const act = btn.dataset.action;
+                    if (act === 'sync') syncData(true);
+                    else if (act === 'toggle-theme') toggleTheme();
+                    else if (act === 'open-settings') {
+                        document.getElementById('input-api-url').value = getApiUrl();
+                        openModal('modal-settings');
+                    }
+                    else if (act === 'open-daily-modal') openDailyModal();
+                    else if (act === 'open-urgent-modal') openUrgentModal();
+                    else if (act === 'open-weight-modal') openWeightModal();
+                    else if (act === 'open-wishlist-modal') openWishlistModal();
+                    else if (act === 'open-expense-modal') openExpenseModal();
+                });
+            });
+
+            // 關閉彈窗按鈕與背景點擊關閉
+            document.querySelectorAll('[data-close-modal]').forEach(btn => {
+                btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+            });
+            document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+                backdrop.addEventListener('click', (e) => {
+                    if (e.target === backdrop) closeModal(backdrop.id);
+                });
+            });
+
+            // 確認刪除按鈕
+            document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+                closeModal('modal-confirm');
+                if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
+                pendingConfirmCallback = null;
+            });
+
+            // 設定儲存與清除快取
+            document.getElementById('btn-save-settings').addEventListener('click', () => {
+                const url = document.getElementById('input-api-url').value.trim();
+                if (url) localStorage.setItem(API_URL_KEY, url);
+                closeModal('modal-settings');
+                syncData(true);
+            });
+            document.getElementById('btn-clear-cache').addEventListener('click', () => {
+                localStorage.removeItem(CACHE_KEY);
+                showToast('已清除本機快取');
+                closeModal('modal-settings');
+                syncData(true);
+            });
+
+            // 首頁互動按鈕
+            document.getElementById('btn-toggle-completed-urgent').addEventListener('click', (e) => {
+                showCompletedUrgent = !showCompletedUrgent;
+                e.currentTarget.textContent = showCompletedUrgent ? '隱藏已完成' : '顯示已完成';
+                renderHome();
+                lucide.createIcons();
+            });
+            document.getElementById('btn-shuffle-inspiration').addEventListener('click', shuffleInspiration);
+
+            // 搜尋與篩選輸入
+            document.getElementById('wishlist-search').addEventListener('input', () => { renderWishlist(); lucide.createIcons(); });
+            document.getElementById('wishlist-filter-status').addEventListener('change', () => { renderWishlist(); lucide.createIcons(); });
+            document.getElementById('wishlist-filter-category').addEventListener('change', () => { renderWishlist(); lucide.createIcons(); });
+            document.getElementById('expense-search').addEventListener('input', () => { renderExpenses(); lucide.createIcons(); });
+            document.getElementById('daily-type').addEventListener('change', toggleDailyCounterFields);
+
+            // 事件委派：首頁每日任務 (計數加減 & 一鍵打勾)
+            document.getElementById('home-counter-tasks').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-counter-op]');
+                if (!btn) return;
+                const row = Number(btn.dataset.row);
+                const task = state.dailyTasks.find(t => t.row === row);
+                if (!task) return;
+                const delta = btn.dataset.counterOp === 'inc' ? Number(task.step) : -Number(task.step);
+                task.progress = Math.max(0, (Number(task.progress) || 0) + delta);
+                saveToCache();
+                renderHome();
+                lucide.createIcons();
+                postAction({ action: 'updateDailyProgress', row, progress: task.progress });
+            });
+
+            document.getElementById('home-check-tasks').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-check-daily-row]');
+                if (!btn) return;
+                const row = Number(btn.dataset.checkDailyRow);
+                const task = state.dailyTasks.find(t => t.row === row);
+                if (!task) return;
+                task.progress = (Number(task.progress) || 0) >= (Number(task.target) || 1) ? 0 : (Number(task.target) || 1);
+                saveToCache();
+                renderHome();
+                lucide.createIcons();
+                postAction({ action: 'updateDailyProgress', row, progress: task.progress });
+            });
+
+            // 事件委派：首頁緊急任務打勾
+            document.getElementById('home-urgent-list').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-toggle-urgent-row]');
+                if (!btn) return;
+                const row = Number(btn.dataset.toggleUrgentRow);
+                const u = state.urgentTasks.find(t => t.row === row);
+                if (!u) return;
+                u.done = !u.done;
+                saveToCache();
+                renderHome();
+                renderTasksManage();
+                lucide.createIcons();
+                postAction({ action: 'toggleUrgentTask', row, done: u.done });
+            });
+
+            // 事件委派：任務管理 (編輯/刪除)
+            document.getElementById('manage-daily-list').addEventListener('click', (e) => {
+                const editBtn = e.target.closest('[data-edit-daily]');
+                if (editBtn) return openDailyModal(Number(editBtn.dataset.editDaily));
+                const delBtn = e.target.closest('[data-del-daily]');
+                if (delBtn) {
+                    const row = Number(delBtn.dataset.delDaily);
+                    askConfirm('確定刪除此每日任務？', () => postAction({ action: 'deleteDailyTask', row }, '已刪除每日任務'));
+                }
+            });
+
+            document.getElementById('manage-urgent-list').addEventListener('click', (e) => {
+                const editBtn = e.target.closest('[data-edit-urgent]');
+                if (editBtn) return openUrgentModal(Number(editBtn.dataset.editUrgent));
+                const delBtn = e.target.closest('[data-del-urgent]');
+                if (delBtn) {
+                    const row = Number(delBtn.dataset.delUrgent);
+                    askConfirm('確定刪除此緊急任務？', () => postAction({ action: 'deleteUrgentTask', row }, '已刪除緊急任務'));
+                }
+            });
+
+            // 事件委派：靈感清單 (編輯/刪除)
+            document.getElementById('wishlist-grid').addEventListener('click', (e) => {
+                const editBtn = e.target.closest('[data-edit-wish]');
+                if (editBtn) return openWishlistModal(Number(editBtn.dataset.editWish));
+                const delBtn = e.target.closest('[data-del-wish]');
+                if (delBtn) {
+                    const row = Number(delBtn.dataset.delWish);
+                    askConfirm('確定刪除此靈感項目？', () => postAction({ action: 'deleteWishlist', row }, '已刪除靈感項目'));
+                }
+            });
+
+            // 事件委派：記帳明細 (編輯/刪除)
+            document.getElementById('finance-expense-list').addEventListener('click', (e) => {
+                const editBtn = e.target.closest('[data-edit-exp]');
+                if (editBtn) return openExpenseModal(Number(editBtn.dataset.editExp));
+                const delBtn = e.target.closest('[data-del-exp]');
+                if (delBtn) {
+                    const row = Number(delBtn.dataset.delExp);
+                    askConfirm('確定刪除此筆消費紀錄？', () => postAction({ action: 'deleteExpense', row }, '已刪除消費紀錄'));
+                }
+            });
+
+            // 表單送出事件
+            document.getElementById('form-daily').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const row = document.getElementById('daily-row').value;
+                postAction({
+                    action: 'saveDailyTask',
+                    row: row ? Number(row) : null,
+                    title: document.getElementById('daily-title').value.trim(),
+                    category: document.getElementById('daily-category').value.trim(),
+                    type: document.getElementById('daily-type').value,
+                    step: Number(document.getElementById('daily-step').value),
+                    target: Number(document.getElementById('daily-target').value),
+                    cycleMax: Number(document.getElementById('daily-cycle').value),
+                    unit: document.getElementById('daily-unit').value.trim()
+                }, '已儲存每日任務');
+                closeModal('modal-daily');
+            });
+
+            document.getElementById('form-urgent').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const row = document.getElementById('urgent-row').value;
+                postAction({
+                    action: 'saveUrgentTask',
+                    row: row ? Number(row) : null,
+                    title: document.getElementById('urgent-title').value.trim(),
+                    dueDate: document.getElementById('urgent-due').value,
+                    priority: document.getElementById('urgent-priority').value,
+                    done: document.getElementById('urgent-done').value === '1'
+                }, '已儲存緊急任務');
+                closeModal('modal-urgent');
+            });
+
+            document.getElementById('form-weight').addEventListener('submit', (e) => {
+                e.preventDefault();
+                postAction({
+                    action: 'addWeight',
+                    date: document.getElementById('weight-date').value,
+                    weight: Number(document.getElementById('weight-val').value),
+                    bodyFat: Number(document.getElementById('weight-fat').value || 0),
+                    note: document.getElementById('weight-note').value.trim()
+                }, '已新增體重紀錄');
+                closeModal('modal-weight');
+            });
+
+            document.getElementById('form-wishlist').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const row = document.getElementById('wish-row').value;
+                postAction({
+                    action: 'saveWishlist',
+                    row: row ? Number(row) : null,
+                    title: document.getElementById('wish-title').value.trim(),
+                    category: document.getElementById('wish-category').value.trim(),
+                    status: document.getElementById('wish-status').value,
+                    duration: document.getElementById('wish-duration').value.trim(),
+                    energy: document.getElementById('wish-energy').value.trim(),
+                    tags: document.getElementById('wish-tags').value.trim(),
+                    location: document.getElementById('wish-location').value.trim(),
+                    note: document.getElementById('wish-note').value.trim()
+                }, '已儲存靈感項目');
+                closeModal('modal-wishlist');
+            });
+
+            document.getElementById('form-expense').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const row = document.getElementById('exp-row').value;
+                postAction({
+                    action: 'saveExpense',
+                    row: row ? Number(row) : null,
+                    date: document.getElementById('exp-date').value,
+                    amount: Number(document.getElementById('exp-amount').value),
+                    item: document.getElementById('exp-item').value.trim(),
+                    category: document.getElementById('exp-category').value,
+                    payment: document.getElementById('exp-payment').value,
+                    note: document.getElementById('exp-note').value.trim()
+                }, '已儲存記帳紀錄');
+                closeModal('modal-expense');
+            });
+        }
+
+        // ==========================================
+        // 10. 啟動應用程式
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+            updateHeaderDate();
+            bindAllEvents();
+            switchTab('home');
+            switchFinanceTab('expenses');
+            if (loadFromCache()) renderAll();
+            lucide.createIcons();
+            syncData(false);
+        });
+    </script>
+</body>
+</html>
